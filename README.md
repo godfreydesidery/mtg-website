@@ -13,9 +13,13 @@ A product catalogue for MTG. Customers browse products and order on WhatsApp. Th
 | `/en/products` | All products, category filter, search |
 | `/en/products/<name>` | Photos, price in TSh, stock label, **Order on WhatsApp** (message includes product, price and link), related products |
 | `/en/contact` | WhatsApp, phone, email, map |
+| `/en/air-cargo` | MTG Logistics: choose between the two air cargo forms |
+| `/en/air-cargo/order` | **Air Cargo Order** form: items to buy abroad (name, quantity, optional link and up to 3 photos each), plus name, phone, email |
+| `/en/air-cargo/freight` | **Air Cargo Freight** form: from/to, cargo lines (pieces, L × W × H in cm, kg per piece) with a live chargeable-weight estimate, plus contact details |
 | `/admin` | Login, then the product list: Edit, Hide/Show, Delete |
 | `/admin/products/new` | Add product: photos from camera or gallery (shrunk on the phone before upload), name, price, category, description, in stock, featured |
 | `/admin/categories` | Add, rename, delete categories |
+| `/admin/requests` | Air cargo requests from the two forms: filter, search by reference (`AO-1001` order, `AF-1001` freight), name, phone or email. Each request has WhatsApp, call and email buttons, its photos, a status (New, In progress, Done, Cancelled) and private notes |
 
 Leaving the price empty shows "Call for price". Filling in an **old price** higher than the price shows it crossed out with a **Sale!** badge. A hidden or deleted product's link shows "This product is no longer available" instead of an error.
 
@@ -35,7 +39,7 @@ Business details (phone, WhatsApp, email, address) are in [src/lib/site.ts](src/
 ### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) under an account the client owns or can access. Choose the region closest to Tanzania that's offered.
-2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the tables, security rules, the `product-photos` storage bucket and the starting categories.
+2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the tables, security rules, the `product-photos` and `cargo-photos` storage buckets and the starting categories.
 3. **Authentication → Users → Add user**: create the owner's login (email and password, tick "Auto confirm").
 4. Make that user an admin. In the SQL Editor run:
    ```sql
@@ -74,3 +78,5 @@ In Vercel, **Settings → Domains**: add `mtgsuppliers.com` and `www.mtgsupplier
 - **Updates show immediately:** public pages are cached and refreshed the moment the admin saves.
 - **Backups:** the free plan has no automatic backups. Export the `products` table (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
 - **Photo space:** photos are about 150–300 KB each after shrinking, so the free 1 GB holds roughly 4,000 or more.
+- **Air cargo requests:** saved in the `cargo_requests` table and shown at `/admin/requests` (the menu shows how many are new). Customers' photos go in the private `cargo-photos` bucket, which only admins can view. The database accepts at most 5 requests per phone number or email in 10 minutes, and the forms have a hidden field that catches simple bots. Email notifications are not switched on yet. Deleting a request also deletes its photos. A photo a customer uploads but never sends stays in `cargo-photos/incoming`; clear old ones now and then in Storage if space gets tight.
+- **Updating an existing database:** after pulling changes that touch [supabase/schema.sql](supabase/schema.sql), run the whole file again in the SQL Editor. It only adds what is missing.

@@ -148,6 +148,146 @@ create policy "admins delete product photos" on storage.objects
   for delete to authenticated using (bucket_id = 'product-photos' and public.is_admin());
 
 -- ---------------------------------------------------------------------------
+-- Air cargo requests: the website's Air Cargo Order and Air Cargo Freight
+-- forms. Customers never touch the table directly: the website calls
+-- submit_cargo_request(), which checks the data and saves it. Only admins can
+-- read, update or delete requests (in /admin/requests).
+-- ---------------------------------------------------------------------------
+create table if not exists public.cargo_requests (
+  id bigint generated always as identity (start with 1001) primary key,
+  kind text not null check (kind in ('order', 'freight')),   -- 'order' = buy and bring for me, 'freight' = ship my goods
+  status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
+  name text not null,
+  phone text not null,
+  email text not null,
+  locale text not null default 'en',                          -- language the customer used: 'en' or 'sw'
+  from_place text,                                            -- freight only
+  to_place text,                                              -- freight only
+  items jsonb not null default '[]',                          -- order: name, qty, link, photos; freight: description, pieces, length, width, height (cm), weight (kg per piece)
+  photos text[] not null default '{}',                        -- every photo path in items, in the cargo-photos bucket
+  notes text not null default '',
+  admin_notes text not null default '',                       -- MTG's own notes, never shown to the customer
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists cargo_requests_created_idx on public.cargo_requests (created_at desc);
+create index if not exists cargo_requests_status_idx on public.cargo_requests (status);
+
+drop trigger if exists cargo_requests_touch on public.cargo_requests;
+create trigger cargo_requests_touch before update on public.cargo_requests
+  for each row execute function public.touch_updated_at();
+
+alter table public.cargo_requests enable row level security;
+
+drop policy if exists "admins read cargo requests" on public.cargo_requests;
+create policy "admins read cargo requests" on public.cargo_requests
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists "admins update cargo requests" on public.cargo_requests;
+create policy "admins update cargo requests" on public.cargo_requests
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete cargo requests" on public.cargo_requests;
+create policy "admins delete cargo requests" on public.cargo_requests
+  for delete to authenticated using (public.is_admin());
+
+-- The one way in for customers. The website checks the form first; this checks
+-- again (anyone can call it with the public key) and returns the request number.
+create or replace function public.submit_cargo_request(
+  p_kind text,
+  p_name text,
+  p_phone text,
+  p_email text,
+  p_locale text,
+  p_from text,
+  p_to text,
+  p_items jsonb,
+  p_notes text,
+  p_photos text[]
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_id bigint;
+begin
+  if p_kind is null or p_kind not in ('order', 'freight') then raise exception 'invalid kind'; end if;
+  if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
+  if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
+  if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'invalid email';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array'
+     or jsonb_array_length(p_items) not between 1 and 30
+     or pg_column_size(p_items) > 30000 then
+    raise exception 'invalid items';
+  end if;
+  if p_kind = 'freight' and (
+       char_length(coalesce(trim(p_from), '')) not between 2 and 120
+    or char_length(coalesce(trim(p_to), '')) not between 2 and 120) then
+    raise exception 'invalid route';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 2000 then raise exception 'invalid notes'; end if;
+  if cardinality(coalesce(p_photos, '{}')) > 30
+     or exists (select 1 from unnest(coalesce(p_photos, '{}')) as path
+                where path !~ '^incoming/[0-9a-f-]{36}\.jpg$') then
+    raise exception 'invalid photos';
+  end if;
+
+  -- A simple brake on floods: at most 5 requests per phone or email in 10 minutes.
+  if (select count(*) from public.cargo_requests
+      where created_at > now() - interval '10 minutes'
+        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 5 then
+    raise exception 'too many requests';
+  end if;
+
+  insert into public.cargo_requests (kind, name, phone, email, locale, from_place, to_place, items, photos, notes)
+  values (
+    p_kind,
+    trim(p_name),
+    trim(p_phone),
+    lower(trim(p_email)),
+    case when p_locale = 'sw' then 'sw' else 'en' end,
+    case when p_kind = 'freight' then trim(p_from) end,
+    case when p_kind = 'freight' then trim(p_to) end,
+    p_items,
+    coalesce(p_photos, '{}'),
+    coalesce(trim(p_notes), '')
+  )
+  returning id into new_id;
+
+  return new_id;
+end;
+$$;
+
+revoke execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]) from public;
+grant execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]) to anon, authenticated;
+
+grant select, update, delete on public.cargo_requests to authenticated;
+
+-- Photos customers attach to an order (e.g. a screenshot of the product).
+-- Private bucket: anyone can upload into incoming/, only admins can view or delete.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('cargo-photos', 'cargo-photos', false, 5242880, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "anyone uploads cargo photos" on storage.objects;
+create policy "anyone uploads cargo photos" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'cargo-photos' and (storage.foldername(name))[1] = 'incoming');
+
+drop policy if exists "admins read cargo photos" on storage.objects;
+create policy "admins read cargo photos" on storage.objects
+  for select to authenticated using (bucket_id = 'cargo-photos' and public.is_admin());
+
+drop policy if exists "admins delete cargo photos" on storage.objects;
+create policy "admins delete cargo photos" on storage.objects
+  for delete to authenticated using (bucket_id = 'cargo-photos' and public.is_admin());
+
+-- ---------------------------------------------------------------------------
 -- Starting categories (from MTG's current list). Edit them later in /admin/categories.
 -- ---------------------------------------------------------------------------
 insert into public.categories (name, name_sw, slug, sort_order) values

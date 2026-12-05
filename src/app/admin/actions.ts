@@ -7,6 +7,7 @@ import { createSessionClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, PHOTO_BUCKET } from "@/lib/supabase/env";
 import { slugify } from "@/lib/slug";
 import type { CategorySection } from "@/lib/types";
+import { CARGO_PHOTO_BUCKET, CARGO_STATUSES } from "@/lib/cargo";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -172,4 +173,26 @@ export async function deleteCategory(id: number) {
   updateTag("categories");
   updateTag("products");
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Air cargo requests (from the website's Air Cargo Order and Freight forms)
+// ---------------------------------------------------------------------------
+export async function updateCargoRequest(id: number, _prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const status = String(formData.get("status") ?? "");
+  if (!CARGO_STATUSES.some((s) => s.value === status)) return { error: "Choose a status." };
+  const admin_notes = String(formData.get("admin_notes") ?? "").trim().slice(0, 5000);
+
+  const { error } = await supabase.from("cargo_requests").update({ status, admin_notes }).eq("id", id);
+  if (error) return { error: `Could not save: ${error.message}` };
+  refresh();
+  return { ok: "Saved." };
+}
+
+export async function deleteCargoRequest(id: number) {
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("cargo_requests").delete().eq("id", id).select("photos").single();
+  if (data?.photos?.length) await supabase.storage.from(CARGO_PHOTO_BUCKET).remove(data.photos);
+  redirect("/admin/requests?deleted=1");
 }
