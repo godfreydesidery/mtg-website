@@ -72,11 +72,30 @@ In Vercel, **Settings → Domains**: add `mtgsuppliers.com` and `www.mtgsupplier
 
 **Don't touch the MX records.** The domain has email (`info@mtgsuppliers.com`), and changing MX would stop it working. If an old website is on the domain, it is replaced when DNS switches, so agree the timing with the client.
 
+### 5. Email notifications (air cargo requests)
+
+When someone sends an air cargo form, two emails go out:
+
+- **To MTG** (`EMAIL_TO`, default `info@mtgsuppliers.com`): every detail of the request, plus an **Open in admin** button. Reply-To is the customer, so pressing **Reply** answers them directly.
+- **To the customer**, in the language they used: their reference number, a short summary (item names and quantities, or route and sizes), and what happens next. Reply-To is MTG. It doesn't repeat links or notes, so the form can't be used to send strangers someone else's links.
+
+Emails are sent after the customer sees "Request received", so a slow or failed email never loses a request. It is still saved and shown at `/admin/requests`. Failures are written to the Vercel logs as "Could not send …".
+
+Set-up uses [Resend](https://resend.com). The free plan covers 3,000 emails a month and 100 a day.
+
+1. Create a Resend account (ideally with an MTG email address), then **Domains → Add domain**: `mtgsuppliers.com`.
+2. Add the DNS records Resend shows at the domain's DNS provider. They are TXT records (DKIM and SPF) plus one MX record on the **`send` subdomain** (`send.mtgsuppliers.com`). That MX is not the domain's own MX, so `info@mtgsuppliers.com` keeps working. **Don't change the existing MX records.** Wait until Resend shows the domain as **Verified**.
+3. **API Keys → Create API key** with "Sending access".
+4. In Vercel, **Settings → Environment Variables**, add `RESEND_API_KEY` (the key), and optionally `EMAIL_FROM` and `EMAIL_TO` (see `.env.example`). Then redeploy.
+5. Send a test request from the website and check that both emails arrive. Look in spam the first time, and mark them "Not spam".
+
+Until `RESEND_API_KEY` is set, nothing is sent and the forms still work. Before the domain is verified, Resend only accepts `EMAIL_FROM=onboarding@resend.dev`, and then only sends to the Resend account's own address. That's handy for a quick test.
+
 ## Notes
 
 - **Logo:** made from the client's logo image. `public/logo-wide.png` (header and footer), `public/logo.png` (original stacked layout), `public/logo-mark.png` (symbol only), `public/og.png` (link previews), and `src/app/icon.png` / `apple-icon.png` (browser tab and phone home screen). Brand colours in `globals.css` match the logo: navy `#04306e`, green `#147806`.
 - **Updates show immediately:** public pages are cached and refreshed the moment the admin saves.
 - **Backups:** the free plan has no automatic backups. Export the `products` table (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
 - **Photo space:** photos are about 150–300 KB each after shrinking, so the free 1 GB holds roughly 4,000 or more.
-- **Air cargo requests:** saved in the `cargo_requests` table and shown at `/admin/requests` (the menu shows how many are new). Customers' photos go in the private `cargo-photos` bucket, which only admins can view. The database accepts at most 5 requests per phone number or email in 10 minutes, and the forms have a hidden field that catches simple bots. Email notifications are not switched on yet. Deleting a request also deletes its photos. A photo a customer uploads but never sends stays in `cargo-photos/incoming`; clear old ones now and then in Storage if space gets tight.
+- **Air cargo requests:** saved in the `cargo_requests` table and shown at `/admin/requests` (the menu shows how many are new). Customers' photos go in the private `cargo-photos` bucket, which only admins can view. The database accepts at most 5 requests per phone number or email in 10 minutes, and the forms have a hidden field that catches simple bots. Email notifications: see "5. Email notifications" above. Deleting a request also deletes its photos. A photo a customer uploads but never sends stays in `cargo-photos/incoming`; clear old ones now and then in Storage if space gets tight.
 - **Updating an existing database:** after pulling changes that touch [supabase/schema.sql](supabase/schema.sql), run the whole file again in the SQL Editor. It only adds what is missing.

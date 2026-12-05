@@ -269,6 +269,28 @@ const en = {
     retry: "Try again",
   },
   notFound: { kicker: "Page not found", title: "We couldn’t find that page", home: "Go to the home page" },
+  // The confirmation email a customer gets after sending an air cargo form.
+  cargoEmail: {
+    subject: (ref: string) => `We received your air cargo request ${ref}`,
+    greeting: (name: string) => `Hello ${name},`,
+    intro:
+      "Thank you for contacting MTG Logistics. We have received your request and will reply to this email soon, usually within one working day.",
+    reference: "Your reference number",
+    orderTitle: "What you asked us to order",
+    freightTitle: "Your cargo",
+    qty: (n: number) => `× ${n}`,
+    freightLine: (pieces: number, size: string, kg: string) => `${pieces} pcs · ${size} cm · ${kg} kg each`,
+    chargeable: "Estimated chargeable weight",
+    nextTitle: "What happens next",
+    next: [
+      "We check the details and the prices.",
+      "We reply with the total cost and how to pay (Lipa Number or bank).",
+      "Once you have paid, we handle the rest and keep you updated.",
+    ],
+    questions: (phone: string) => `Questions? Reply to this email, or WhatsApp or call us on ${phone}.`,
+    signoff: "MTG Logistics team",
+    notYou: "You are receiving this because this email address was entered on our air cargo form. If it wasn’t you, please ignore this email.",
+  },
 };
 
 export type Dictionary = typeof en;
@@ -531,6 +553,27 @@ const sw: Dictionary = {
     retry: "Jaribu tena",
   },
   notFound: { kicker: "Ukurasa haupatikani", title: "Hatukuweza kupata ukurasa huo", home: "Rudi mwanzo" },
+  cargoEmail: {
+    subject: (ref: string) => `Tumepokea ombi lako la mzigo wa ndege ${ref}`,
+    greeting: (name: string) => `Habari ${name},`,
+    intro:
+      "Asante kwa kuwasiliana na MTG Logistics. Tumepokea ombi lako na tutakujibu kwa barua pepe hii hivi karibuni, kwa kawaida ndani ya siku moja ya kazi.",
+    reference: "Namba yako ya kumbukumbu",
+    orderTitle: "Ulichotuomba tukuagizie",
+    freightTitle: "Mzigo wako",
+    qty: (n: number) => `× ${n}`,
+    freightLine: (pieces: number, size: string, kg: string) => `vipande ${pieces} · ${size} sm · kg ${kg} kila kimoja`,
+    chargeable: "Makadirio ya uzito wa kulipia",
+    nextTitle: "Hatua zinazofuata",
+    next: [
+      "Tunakagua maelezo na bei.",
+      "Tunakujibu na gharama yote na jinsi ya kulipa (Lipa Namba au benki).",
+      "Ukishalipa, tunashughulikia yaliyobaki na kukujulisha maendeleo.",
+    ],
+    questions: (phone: string) => `Una swali? Jibu barua pepe hii, au tuandikie WhatsApp au tupigie kwa ${phone}.`,
+    signoff: "Timu ya MTG Logistics",
+    notYou: "Umepokea barua pepe hii kwa sababu anwani hii iliandikwa kwenye fomu yetu ya mizigo ya ndege. Kama si wewe, tafadhali puuza barua pepe hii.",
+  },
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { sw, en };

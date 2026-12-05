@@ -1,8 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { cargoReference, checkSubmission, type CargoError, type CargoKind } from "@/lib/cargo";
+import { customerEmail, mtgEmail } from "@/lib/cargo-emails";
+import { emailSettings, sendEmail } from "@/lib/email";
 
 export type CargoFormState = { ok: true; reference: string } | { ok: false; error: CargoError } | undefined;
 
@@ -36,5 +39,16 @@ export async function submitCargoRequest(_prev: CargoFormState, formData: FormDa
     console.error(`Could not save ${kind} request: ${error?.message ?? "no id returned"}`);
     return { ok: false, error: error?.message.includes("too many requests") ? "rateLimit" : "generic" };
   }
-  return { ok: true, reference: cargoReference(kind, id) };
+  const reference = cargoReference(kind, id);
+
+  // Emails go out after the customer has their answer, so a slow or failed email never holds up or loses a request.
+  after(async () => {
+    const saved = { ...d, id };
+    await Promise.all([
+      sendEmail(mtgEmail(saved, emailSettings.to), `MTG notice for ${reference}`),
+      sendEmail(customerEmail(saved, emailSettings.to), `customer confirmation for ${reference}`),
+    ]);
+  });
+
+  return { ok: true, reference };
 }
