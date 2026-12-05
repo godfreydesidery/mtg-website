@@ -7,7 +7,7 @@ import { resizePhoto } from "@/lib/resize-photo";
 import { CARGO_PHOTO_BUCKET, MAX_ITEMS, MAX_PHOTOS_PER_ITEM } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
 import { CargoForm, Req, type CargoText } from "./cargo-form";
-import { addButton, card, fieldLabel, hint, input, removeButton } from "./ui";
+import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
 
 type Photo = { path: string; preview: string };
 type Row = { id: number; name: string; qty: string; link: string; photos: Photo[]; uploading: number };

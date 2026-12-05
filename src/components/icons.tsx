@@ -115,3 +115,13 @@ export function ArrowRightIcon({ className = "size-4" }: IconProps) {
     </svg>
   );
 }
+
+export function CartIcon({ className = "size-5" }: IconProps) {
+  return (
+    <svg {...stroke} className={className}>
+      <circle cx="9" cy="20" r="1.4" />
+      <circle cx="18" cy="20" r="1.4" />
+      <path d="M2.5 3.5h2.6l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1l1.7-7.3H6" />
+    </svg>
+  );
+}

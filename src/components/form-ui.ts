@@ -1,4 +1,4 @@
-// Shared styles for the air cargo forms.
+// Shared styles for the public forms (air cargo forms, checkout).
 export const card = "rounded-2xl border border-line bg-white p-4 sm:p-6";
 export const fieldLabel = "mb-1 block text-sm font-semibold text-ink";
 export const input =

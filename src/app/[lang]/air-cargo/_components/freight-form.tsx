@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { formatKg, freightTotals, MAX_ITEMS } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
 import { CargoForm, Req, type CargoText } from "./cargo-form";
-import { addButton, card, fieldLabel, hint, input, removeButton } from "./ui";
+import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
 
 type Row = { id: number; description: string; pieces: string; length: string; width: string; height: string; weight: string };
 type Field = Exclude<keyof Row, "id">;

@@ -18,12 +18,19 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <nav className="flex items-center gap-1 text-sm font-semibold">
             <Link href="/admin" className="rounded-lg px-3 py-2 hover:bg-white/10">Products</Link>
             <Link href="/admin/categories" className="rounded-lg px-3 py-2 hover:bg-white/10">Categories</Link>
+            <Link href="/admin/orders" className="flex items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-white/10">
+              Orders
+              <Suspense>
+                <Count table="shop_orders" status="payment_submitted" label="payments to check" />
+              </Suspense>
+            </Link>
             <Link href="/admin/requests" className="flex items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-white/10">
               Requests
               <Suspense>
-                <NewRequestsCount />
+                <Count table="cargo_requests" status="new" label="new" />
               </Suspense>
             </Link>
+            <Link href="/admin/settings" className="rounded-lg px-3 py-2 hover:bg-white/10">Settings</Link>
             <Link href="/" target="_blank" className="rounded-lg px-3 py-2 hover:bg-white/10">View site</Link>
             <form action={signOut}>
               <button className="rounded-lg px-3 py-2 text-leaf-100 hover:bg-white/10">Log out</button>
@@ -36,15 +43,15 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   );
 }
 
-/** Number of new air cargo requests, next to "Requests" in the menu. Nothing when there are none. */
-async function NewRequestsCount() {
+/** How many rows need attention (new requests, payments to check), next to a menu link. Nothing when there are none. */
+async function Count({ table, status, label }: { table: "cargo_requests" | "shop_orders"; status: string; label: string }) {
   if (!isSupabaseConfigured) return null;
   const supabase = await createSessionClient();
-  const { count } = await supabase.from("cargo_requests").select("id", { count: "exact", head: true }).eq("status", "new");
+  const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("status", status);
   if (!count) return null;
   return (
     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-leaf-500 px-1.5 text-[11px] font-bold leading-none text-white">
-      <span className="sr-only">, new: </span>{count}
+      <span className="sr-only">, {label}: </span>{count}
     </span>
   );
 }

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Logo } from "./logo";
 import { Disclosure } from "./disclosure";
 import { SearchBox } from "./search-box";
+import { CartButton } from "./cart-button";
 import { LangSwitch, NavLinks, PlainLangSwitch, PlainNavLinks } from "./nav-links";
 import { ChevronDownIcon, MenuIcon, PhoneIcon, WhatsAppIcon } from "./icons";
 import { site, whatsappLink } from "@/lib/site";
@@ -59,6 +60,7 @@ export async function SiteHeader() {
               <span className="block font-bold text-ink">{site.phoneDisplay}</span>
             </span>
           </a>
+          <CartButton locale={locale} label={t.cart.label} className="ml-auto lg:ml-0" />
           <MobileMenu locale={locale} t={t} categories={categories} />
         </div>
         <div className="px-4 pb-3 md:hidden">
@@ -147,7 +149,7 @@ function MobileMenu({
 }) {
   return (
     <Disclosure
-      className="ml-auto md:hidden"
+      className="md:hidden"
       summaryClassName="grid size-11 place-items-center rounded-lg border border-line text-ink"
       summary={<><MenuIcon className="size-6" /><span className="sr-only">{t.header.menu}</span></>}
       panelClassName="absolute inset-x-0 z-40 mt-3 max-h-[80vh] overflow-y-auto border-y border-line bg-white px-4 py-3 shadow-xl"

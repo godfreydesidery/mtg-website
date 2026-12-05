@@ -288,6 +288,231 @@ create policy "admins delete cargo photos" on storage.objects
   for delete to authenticated using (bucket_id = 'cargo-photos' and public.is_admin());
 
 -- ---------------------------------------------------------------------------
+-- Payment details shown at checkout (Lipa Number and bank). One row, edited
+-- by the owner in /admin/settings. Everyone can read it: it is shown to
+-- every customer who places an order.
+-- ---------------------------------------------------------------------------
+create table if not exists public.payment_settings (
+  id int primary key default 1 check (id = 1),
+  lipa_number text not null default '',
+  lipa_name text not null default '',            -- name the Lipa Number is registered under
+  lipa_note text not null default '',            -- e.g. "M-Pesa, Mixx by Yas, Airtel Money"
+  bank_name text not null default '',
+  bank_account_name text not null default '',
+  bank_account_number text not null default '',
+  bank_branch text not null default '',
+  updated_at timestamptz not null default now()
+);
+
+insert into public.payment_settings (id) values (1) on conflict (id) do nothing;
+
+drop trigger if exists payment_settings_touch on public.payment_settings;
+create trigger payment_settings_touch before update on public.payment_settings
+  for each row execute function public.touch_updated_at();
+
+alter table public.payment_settings enable row level security;
+
+drop policy if exists "payment settings are public" on public.payment_settings;
+create policy "payment settings are public" on public.payment_settings
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admins update payment settings" on public.payment_settings;
+create policy "admins update payment settings" on public.payment_settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+grant select on public.payment_settings to anon, authenticated;
+grant update on public.payment_settings to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Shop orders: cart checkout with manual payment (Lipa Number or bank).
+-- Customers never touch the table: place_shop_order() prices the cart from the
+-- products table (so a changed price in the browser has no effect), and each
+-- order gets a secret token for its page (/en/orders/<token>), read through
+-- get_shop_order() and paid through submit_payment_reference().
+-- ---------------------------------------------------------------------------
+create table if not exists public.shop_orders (
+  id bigint generated always as identity (start with 1001) primary key,   -- shown as MTG-1001
+  token uuid not null unique default gen_random_uuid(),
+  status text not null default 'awaiting_payment'
+    check (status in ('awaiting_payment', 'payment_submitted', 'paid', 'delivered', 'cancelled')),
+  name text not null,
+  phone text not null,
+  email text not null,
+  locale text not null default 'en',
+  delivery text not null check (delivery in ('pickup', 'delivery')),
+  address text not null default '',                                       -- delivery only
+  notes text not null default '',
+  payment_method text not null check (payment_method in ('lipa', 'bank')),
+  payment_reference text not null default '',                             -- transaction ID the customer typed
+  items jsonb not null,                                                   -- product_id, slug, name, price, qty (prices at order time)
+  total numeric(14, 0) not null check (total >= 0),                       -- TSh, items only (delivery is agreed separately)
+  admin_notes text not null default '',
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists shop_orders_created_idx on public.shop_orders (created_at desc);
+create index if not exists shop_orders_status_idx on public.shop_orders (status);
+
+drop trigger if exists shop_orders_touch on public.shop_orders;
+create trigger shop_orders_touch before update on public.shop_orders
+  for each row execute function public.touch_updated_at();
+
+alter table public.shop_orders enable row level security;
+
+drop policy if exists "admins read shop orders" on public.shop_orders;
+create policy "admins read shop orders" on public.shop_orders
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists "admins update shop orders" on public.shop_orders;
+create policy "admins update shop orders" on public.shop_orders
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete shop orders" on public.shop_orders;
+create policy "admins delete shop orders" on public.shop_orders
+  for delete to authenticated using (public.is_admin());
+
+grant select, update, delete on public.shop_orders to authenticated;
+
+-- Places an order. p_items: [{"product_id": "<uuid>", "qty": 2}, ...].
+-- Fails with "unavailable" if a product is hidden, out of stock, has no price or doesn't exist.
+create or replace function public.place_shop_order(
+  p_name text,
+  p_phone text,
+  p_email text,
+  p_locale text,
+  p_delivery text,
+  p_address text,
+  p_notes text,
+  p_payment_method text,
+  p_items jsonb
+)
+returns table (order_id bigint, order_token uuid, order_total numeric)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  priced jsonb;
+  wanted int;
+  found_count int;
+  sum_total numeric;
+begin
+  if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
+  if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
+  if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'invalid email';
+  end if;
+  if p_delivery is null or p_delivery not in ('pickup', 'delivery') then raise exception 'invalid delivery'; end if;
+  if p_delivery = 'delivery' and char_length(coalesce(trim(p_address), '')) not between 5 and 500 then
+    raise exception 'invalid address';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 2000 then raise exception 'invalid notes'; end if;
+  if p_payment_method is null or p_payment_method not in ('lipa', 'bank') then raise exception 'invalid payment method'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 50 then
+    raise exception 'invalid items';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_items) as e
+    where jsonb_typeof(e -> 'qty') is distinct from 'number'
+       or (e ->> 'qty')::numeric not between 1 and 1000
+       or (e ->> 'qty')::numeric <> floor((e ->> 'qty')::numeric)
+       or coalesce(e ->> 'product_id', '') !~ '^[0-9a-f-]{36}$'
+  ) then
+    raise exception 'invalid items';
+  end if;
+
+  -- Same flood brake as the cargo forms: 5 orders per phone or email in 10 minutes.
+  if (select count(*) from public.shop_orders
+      where created_at > now() - interval '10 minutes'
+        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 5 then
+    raise exception 'too many requests';
+  end if;
+
+  -- One line per product (quantities of repeated products are added up), priced from the products table.
+  with wanted_lines as (
+    select (e ->> 'product_id')::uuid as product_id, sum((e ->> 'qty')::int) as qty
+    from jsonb_array_elements(p_items) as e
+    group by 1
+  )
+  select
+    (select count(*) from wanted_lines),
+    count(p.id),
+    coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'slug', p.slug, 'name', p.name, 'price', p.price, 'qty', w.qty)
+                       order by p.name) filter (where p.id is not null), '[]'),
+    coalesce(sum(p.price * w.qty), 0)
+  into wanted, found_count, priced, sum_total
+  from wanted_lines w
+  left join public.products p
+    on p.id = w.product_id and p.is_visible and p.in_stock and p.price is not null;
+
+  if found_count <> wanted then raise exception 'unavailable'; end if;
+  if sum_total > 99999999999999 then raise exception 'invalid items'; end if;
+
+  return query
+  insert into public.shop_orders (name, phone, email, locale, delivery, address, notes, payment_method, items, total)
+  values (
+    trim(p_name),
+    trim(p_phone),
+    lower(trim(p_email)),
+    case when p_locale = 'sw' then 'sw' else 'en' end,
+    p_delivery,
+    case when p_delivery = 'delivery' then trim(p_address) else '' end,
+    coalesce(trim(p_notes), ''),
+    p_payment_method,
+    priced,
+    sum_total
+  )
+  returning id, token, total;
+end;
+$$;
+
+-- What the customer's order page shows. Only someone with the secret token can see it.
+create or replace function public.get_shop_order(p_token uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', id, 'status', status, 'name', name, 'phone', phone, 'email', email, 'locale', locale,
+    'delivery', delivery, 'address', address, 'notes', notes, 'payment_method', payment_method,
+    'payment_reference', payment_reference, 'items', items, 'total', total, 'created_at', created_at
+  )
+  from public.shop_orders
+  where token = p_token;
+$$;
+
+-- The customer types the transaction ID after paying. Allowed until MTG marks the order paid.
+-- Returns the order id, or null if there is no such order or it can't take a payment any more.
+create or replace function public.submit_payment_reference(p_token uuid, p_reference text)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  updated_id bigint;
+begin
+  if char_length(coalesce(trim(p_reference), '')) not between 4 and 60 then raise exception 'invalid reference'; end if;
+  update public.shop_orders
+     set payment_reference = trim(p_reference), status = 'payment_submitted'
+   where token = p_token and status in ('awaiting_payment', 'payment_submitted')
+  returning id into updated_id;
+  return updated_id;
+end;
+$$;
+
+revoke execute on function public.place_shop_order(text, text, text, text, text, text, text, text, jsonb) from public;
+revoke execute on function public.get_shop_order(uuid) from public;
+revoke execute on function public.submit_payment_reference(uuid, text) from public;
+grant execute on function public.place_shop_order(text, text, text, text, text, text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.get_shop_order(uuid) to anon, authenticated;
+grant execute on function public.submit_payment_reference(uuid, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Starting categories (from MTG's current list). Edit them later in /admin/categories.
 -- ---------------------------------------------------------------------------
 insert into public.categories (name, name_sw, slug, sort_order) values

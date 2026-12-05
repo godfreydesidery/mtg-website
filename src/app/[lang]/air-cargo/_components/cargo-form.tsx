@@ -7,7 +7,7 @@ import { whatsappLink } from "@/lib/site";
 import type { CargoError, CargoKind } from "@/lib/cargo";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { submitCargoRequest } from "../actions";
-import { card, fieldLabel, input, primaryButton } from "./ui";
+import { card, fieldLabel, input, primaryButton } from "@/components/form-ui";
 
 export type CargoText = Dictionary["cargo"];
 
@@ -127,7 +127,7 @@ function Form({ kind, locale, t, items, busy, onReset, children }: Props) {
               required
               inputMode="tel"
               autoComplete="tel"
-              pattern="[+]?[0-9\s()\-]{7,20}"
+              pattern="\+?[0-9\s\(\)\-]{7,20}"
               placeholder={f.phonePlaceholder}
               className={input}
             />
