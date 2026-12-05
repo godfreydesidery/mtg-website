@@ -1,12 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { refresh, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, PHOTO_BUCKET } from "@/lib/supabase/env";
 import { slugify } from "@/lib/slug";
 import type { CategorySection } from "@/lib/types";
+import { CARGO_PHOTO_BUCKET, CARGO_STATUSES } from "@/lib/cargo";
+import { ORDER_COLUMNS, ORDER_STATUSES, orderReference, type OrderStatus, type ShopOrder } from "@/lib/shop";
+import { paymentConfirmedCustomer } from "@/lib/shop-emails";
+import { emailSettings, sendEmail } from "@/lib/email";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -172,4 +177,73 @@ export async function deleteCategory(id: number) {
   updateTag("categories");
   updateTag("products");
   refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Air cargo requests (from the website's Air Cargo Order and Freight forms)
+// ---------------------------------------------------------------------------
+export async function updateCargoRequest(id: number, _prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const status = String(formData.get("status") ?? "");
+  if (!CARGO_STATUSES.some((s) => s.value === status)) return { error: "Choose a status." };
+  const admin_notes = String(formData.get("admin_notes") ?? "").trim().slice(0, 5000);
+
+  const { error } = await supabase.from("cargo_requests").update({ status, admin_notes }).eq("id", id);
+  if (error) return { error: `Could not save: ${error.message}` };
+  refresh();
+  return { ok: "Saved." };
+}
+
+export async function deleteCargoRequest(id: number) {
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("cargo_requests").delete().eq("id", id).select("photos").single();
+  if (data?.photos?.length) await supabase.storage.from(CARGO_PHOTO_BUCKET).remove(data.photos);
+  redirect("/admin/requests?deleted=1");
+}
+
+// ---------------------------------------------------------------------------
+// Shop orders and payment settings
+// ---------------------------------------------------------------------------
+export async function updateOrder(id: number, _prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const status = String(formData.get("status") ?? "") as OrderStatus;
+  if (!ORDER_STATUSES.some((s) => s.value === status)) return { error: "Choose a status." };
+  const admin_notes = String(formData.get("admin_notes") ?? "").trim().slice(0, 5000);
+
+  const { data: before } = await supabase.from("shop_orders").select("status, paid_at").eq("id", id).single();
+  if (!before) return { error: "This order no longer exists." };
+  const nowPaid = status === "paid" && before.status !== "paid" && before.status !== "delivered";
+
+  const { data: order, error } = await supabase
+    .from("shop_orders")
+    .update({ status, admin_notes, ...(nowPaid && !before.paid_at ? { paid_at: new Date().toISOString() } : {}) })
+    .eq("id", id)
+    .select(ORDER_COLUMNS)
+    .single();
+  if (error || !order) return { error: `Could not save: ${error?.message ?? "not found"}` };
+
+  // Marking an order paid tells the customer by email.
+  if (nowPaid) {
+    after(() => sendEmail(paymentConfirmedCustomer(order as ShopOrder, emailSettings.to), `payment confirmation for ${orderReference(id)}`));
+  }
+  refresh();
+  return { ok: nowPaid && emailSettings.enabled ? "Saved. The customer is being emailed that their payment is confirmed." : "Saved." };
+}
+
+export async function deleteOrder(id: number) {
+  const { supabase } = await requireAdmin();
+  await supabase.from("shop_orders").delete().eq("id", id);
+  redirect("/admin/orders?deleted=1");
+}
+
+const SETTING_FIELDS = ["lipa_number", "lipa_name", "lipa_note", "bank_name", "bank_account_name", "bank_account_number", "bank_branch"] as const;
+
+export async function savePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const fields = Object.fromEntries(SETTING_FIELDS.map((f) => [f, String(formData.get(f) ?? "").trim().slice(0, 200)]));
+  const { error } = await supabase.from("payment_settings").update(fields).eq("id", 1);
+  if (error) return { error: `Could not save: ${error.message}` };
+  updateTag("payment-settings");
+  refresh();
+  return { ok: "Saved. Checkout and new order emails now show these details." };
 }

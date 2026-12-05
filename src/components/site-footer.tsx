@@ -29,6 +29,7 @@ export async function SiteFooter() {
           <ul className="space-y-2.5 text-sm">
             <li><Link className="hover:text-white" href={`/${locale}`}>{t.nav.home}</Link></li>
             <li><Link className="hover:text-white" href={`/${locale}/products`}>{t.footer.allProducts}</Link></li>
+            <li><Link className="hover:text-white" href={`/${locale}/air-cargo`}>{t.nav.cargo}</Link></li>
             <li><Link className="hover:text-white" href={`/${locale}/contact`}>{t.footer.contact}</Link></li>
             <li className="pt-2">
               <Link className="hover:text-white" href={`/${locale === "sw" ? "en" : "sw"}`}>

@@ -10,6 +10,7 @@ import { photoUrl } from "@/lib/supabase/env";
 import { ProductGrid } from "@/components/product-card";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { Gallery } from "./gallery";
+import { AddToCart } from "@/components/add-to-cart";
 
 export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]">): Promise<Metadata> {
   const [{ slug }, { locale, t }] = await Promise.all([props.params, getI18n()]);
@@ -77,7 +78,17 @@ export default async function ProductPage(props: PageProps<"/[lang]/products/[sl
               {product.in_stock ? p.inStock : p.outOfStockLong}
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            {product.in_stock && product.price != null && (
+              <div className="mt-6">
+                <AddToCart
+                  product={{ id: product.id, slug: product.slug, name: product.name, price: product.price, image: product.images[0] ?? "" }}
+                  locale={locale}
+                  t={t.cart}
+                />
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <a href={whatsappLink(message)} className="inline-flex items-center justify-center gap-2 bg-leaf-600 px-6 py-3.5 font-bold text-white hover:bg-leaf-700">
                 <WhatsAppIcon /> {p.order}
               </a>

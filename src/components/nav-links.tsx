@@ -4,13 +4,14 @@ import Link from "@/components/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 
-type Labels = { home: string; products: string; contact: string };
+type Labels = { home: string; products: string; cargo: string; contact: string };
 type Variant = "bar" | "menu";
 
 function items(locale: Locale, labels: Labels) {
   return [
     { href: `/${locale}`, label: labels.home },
     { href: `/${locale}/products`, label: labels.products },
+    { href: `/${locale}/air-cargo`, label: labels.cargo },
     { href: `/${locale}/contact`, label: labels.contact },
   ];
 }

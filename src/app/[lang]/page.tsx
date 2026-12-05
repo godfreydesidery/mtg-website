@@ -87,9 +87,9 @@ export default async function HomePage() {
               <h2 className="mt-1 text-2xl font-extrabold leading-tight">{h.tiles.cargo.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-leaf-100">{h.tiles.cargo.text}</p>
             </div>
-            <a href={whatsappLink(t.msg.notListed)} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
-              <WhatsAppIcon className="size-4" /> {h.tiles.cargo.cta}
-            </a>
+            <Link href={`/${locale}/air-cargo/order`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
+              <PlaneIcon className="size-4" /> {h.tiles.cargo.cta}
+            </Link>
           </div>
         </div>
       </section>

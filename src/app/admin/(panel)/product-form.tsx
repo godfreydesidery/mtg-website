@@ -5,30 +5,13 @@ import Link from "@/components/app-link";
 import { useActionState, useRef, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/supabase/env";
+import { resizePhoto } from "@/lib/resize-photo";
 import { splitBySection, type Category, type Product } from "@/lib/types";
 import { saveProduct } from "../actions";
 import { inputClass, primaryButton, secondaryButton } from "../ui";
 import { Spinner } from "@/components/spinner";
 
 const MAX_PHOTOS = 6;
-const MAX_SIDE = 1200; // px; keeps photos around 150–300 KB
-
-/** Shrinks a phone photo before upload, so it is quick on mobile data. */
-async function resize(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff"; // transparent PNGs get a white background
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not read photo"))), "image/jpeg", 0.82),
-  );
-}
 
 export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
   const [state, action, saving] = useActionState(saveProduct, undefined);
@@ -50,7 +33,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
     await Promise.all(
       picked.map(async (file) => {
         try {
-          const blob = await resize(file);
+          const blob = await resizePhoto(file);
           const path = `products/${crypto.randomUUID()}.jpg`;
           const { error } = await supabase.storage
             .from(PHOTO_BUCKET)
