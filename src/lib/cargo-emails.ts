@@ -1,9 +1,19 @@
-// The two emails sent when an air cargo form is submitted:
+// The two emails sent when a cargo form (air or sea, order or freight) is submitted:
 //   1. to MTG: every detail, with Reply-To set to the customer, so "Reply" answers them
 //   2. to the customer: a confirmation in their language, with Reply-To set to MTG
 // Pure functions (no sending here), so they are easy to check. Sending is in email.ts.
 
-import { cargoReference, formatKg, freightTotals, type CargoSubmission, type FreightItem, type OrderItem } from "./cargo";
+import {
+  cargoReference,
+  cargoTitle,
+  CONTAINER_LABELS,
+  formatFreight,
+  formatKg,
+  freightTotals,
+  type CargoSubmission,
+  type FreightItem,
+  type OrderItem,
+} from "./cargo";
 import { dictionaries } from "./i18n";
 import { site } from "./site";
 import { cell, esc, GREEN, headCell, layout, MUTED, NAVY, oneLine, referenceBox, sectionTitle, table, type Email } from "./email-layout";
@@ -18,14 +28,17 @@ const size = (i: FreightItem) => `${i.length} × ${i.width} × ${i.height}`;
 // 1. To MTG (English, like the admin panel)
 // ---------------------------------------------------------------------------
 export function mtgEmail(r: SavedRequest, to: string[]): Email {
-  const ref = cargoReference(r.kind, r.id);
+  const ref = cargoReference(r.kind, r.id, r.mode);
   const adminLink = `${site.url}/admin/requests/${r.id}`;
   const isOrder = r.kind === "order";
-  const totals = isOrder ? null : freightTotals(r.items as FreightItem[]);
+  const totals = isOrder ? null : freightTotals(r.items as FreightItem[], r.mode);
+  const heading = `New ${r.mode} ${isOrder ? "cargo order" : "freight request"} ${ref}`;
+  const container = r.container ? CONTAINER_LABELS[r.container] : "";
+  const volumeLabel = r.mode === "sea" ? "Total volume" : "Volume weight";
 
   const subject = isOrder
-    ? `New air cargo order ${ref}: ${oneLine(r.name)} (${r.items.length} item${r.items.length === 1 ? "" : "s"})`
-    : `New air freight request ${ref}: ${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}, ${formatKg(totals!.chargeable)}`;
+    ? `${heading}: ${oneLine(r.name)} (${r.items.length} item${r.items.length === 1 ? "" : "s"})`
+    : `${heading}: ${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}, ${formatFreight(totals!.chargeable, r.mode)}${container ? `, ${container}` : ""}`;
 
   const contactRows = [
     ["Name", esc(r.name)],
@@ -62,6 +75,7 @@ export function mtgEmail(r: SavedRequest, to: string[]): Email {
     items =
       sectionTitle("Cargo") +
       `<p style="margin:0 0 10px;font-size:17px;font-weight:bold;color:${NAVY};">${esc(r.from)} &rarr; ${esc(r.to)}</p>` +
+      (container ? `<p style="margin:0 0 10px;">Container: <strong>${esc(container)}</strong></p>` : "") +
       table(
         headCell("Item") + headCell("Pcs", "text-align:right;") + headCell("L × W × H cm", "text-align:right;") + headCell("kg / pc", "text-align:right;"),
         list
@@ -71,16 +85,17 @@ export function mtgEmail(r: SavedRequest, to: string[]): Email {
           )
           .join(""),
       ) +
-      `<p style="margin:12px 0 0;font-size:14px;">Pieces: <strong>${totals!.pieces}</strong> · Total weight: <strong>${formatKg(totals!.actual)}</strong> · Volume weight: <strong>${formatKg(totals!.volume)}</strong><br>Chargeable: <strong style="color:${GREEN};">${formatKg(totals!.chargeable)}</strong> <span style="color:${MUTED};">(customer’s own measurements)</span></p>`;
+      `<p style="margin:12px 0 0;font-size:14px;">Pieces: <strong>${totals!.pieces}</strong> · Total weight: <strong>${formatKg(totals!.actual)}</strong> · ${volumeLabel}: <strong>${formatFreight(totals!.volume, r.mode)}</strong><br>Chargeable${r.mode === "sea" ? " (W/M)" : ""}: <strong style="color:${GREEN};">${formatFreight(totals!.chargeable, r.mode)}</strong> <span style="color:${MUTED};">(customer’s own measurements)</span></p>`;
     itemsText =
       `${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}\n` +
+      (container ? `Container: ${container}\n` : "") +
       list.map((i) => `- ${oneLine(i.description)}: ${i.pieces} pcs, ${size(i)} cm, ${i.weight} kg each`).join("\n") +
-      `\nPieces ${totals!.pieces} · total ${formatKg(totals!.actual)} · volume ${formatKg(totals!.volume)} · chargeable ${formatKg(totals!.chargeable)}`;
+      `\nPieces ${totals!.pieces} · total ${formatKg(totals!.actual)} · ${volumeLabel.toLowerCase()} ${formatFreight(totals!.volume, r.mode)} · chargeable ${formatFreight(totals!.chargeable, r.mode)}`;
   }
 
   const notes = r.notes ? sectionTitle("Customer’s note") + `<p style="margin:0;white-space:pre-line;">${esc(r.notes)}</p>` : "";
 
-  const body = `${referenceBox(isOrder ? "Air Cargo Order" : "Air Cargo Freight", ref)}
+  const body = `${referenceBox(cargoTitle(r.mode, r.kind), ref)}
 ${sectionTitle("Customer")}${table("", contactRows)}
 ${items}
 ${notes}
@@ -88,7 +103,7 @@ ${notes}
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Press Reply to answer ${esc(r.name)} directly.</p>`;
 
   const text = [
-    `${isOrder ? "New air cargo order" : "New air freight request"} ${ref}`,
+    heading,
     "",
     `Name: ${oneLine(r.name)}`,
     `Phone: ${oneLine(r.phone)}`,
@@ -105,7 +120,7 @@ ${notes}
   return {
     to,
     subject,
-    html: layout("en", `${isOrder ? "New air cargo order" : "New air freight request"} ${ref}`, body, `Sent by the ${esc(site.name)} website.`),
+    html: layout("en", heading, body, `Sent by the ${esc(site.name)} website.`),
     text,
     replyTo: [r.email],
   };
@@ -118,7 +133,8 @@ ${notes}
 // ---------------------------------------------------------------------------
 export function customerEmail(r: SavedRequest, replyTo: string[]): Email {
   const e = dictionaries[r.locale].cargoEmail;
-  const ref = cargoReference(r.kind, r.id);
+  const ref = cargoReference(r.kind, r.id, r.mode);
+  const sea = r.mode === "sea";
   const firstName = oneLine(r.name).split(" ")[0].slice(0, 40);
   const isOrder = r.kind === "order";
 
@@ -132,21 +148,26 @@ export function customerEmail(r: SavedRequest, replyTo: string[]): Email {
     summaryText = `${e.orderTitle}:\n` + list.map((i) => `- ${oneLine(i.name)} ${e.qty(i.qty)}`).join("\n");
   } else {
     const list = r.items as FreightItem[];
-    const totals = freightTotals(list);
+    const totals = freightTotals(list, r.mode);
+    const chargeableLabel = sea ? e.chargeableSea : e.chargeable;
+    const chargeable = formatFreight(totals.chargeable, r.mode);
+    const container = dictionaries[r.locale].cargo.freight.containers.find(([value]) => value === r.container)?.[1];
     summary =
       sectionTitle(e.freightTitle) +
       `<p style="margin:0 0 10px;font-weight:bold;color:${NAVY};">${esc(r.from)} &rarr; ${esc(r.to)}</p>` +
+      (container ? `<p style="margin:0 0 10px;">${esc(e.container)}: <strong>${esc(container)}</strong></p>` : "") +
       table(
         "",
         list
           .map((i) => `<tr>${cell(`<strong>${esc(i.description)}</strong><br><span style="color:${MUTED};">${esc(e.freightLine(i.pieces, size(i), String(i.weight)))}</span>`)}</tr>`)
           .join(""),
       ) +
-      `<p style="margin:12px 0 0;">${esc(e.chargeable)}: <strong>${formatKg(totals.chargeable)}</strong></p>`;
+      `<p style="margin:12px 0 0;">${esc(chargeableLabel)}: <strong>${chargeable}</strong></p>`;
     summaryText =
       `${e.freightTitle}: ${oneLine(r.from ?? "")} → ${oneLine(r.to ?? "")}\n` +
+      (container ? `${e.container}: ${container}\n` : "") +
       list.map((i) => `- ${oneLine(i.description)}: ${e.freightLine(i.pieces, size(i), String(i.weight))}`).join("\n") +
-      `\n${e.chargeable}: ${formatKg(totals.chargeable)}`;
+      `\n${chargeableLabel}: ${chargeable}`;
   }
 
   const body = `<p style="margin:0 0 12px;">${esc(e.greeting(firstName))}</p>
@@ -180,8 +201,8 @@ ${sectionTitle(e.nextTitle)}
 
   return {
     to: [r.email],
-    subject: e.subject(ref),
-    html: layout(r.locale, e.subject(ref), body, esc(e.notYou)),
+    subject: e.subject(ref, sea),
+    html: layout(r.locale, e.subject(ref, sea), body, esc(e.notYou)),
     text,
     replyTo,
   };

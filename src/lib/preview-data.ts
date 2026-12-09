@@ -23,6 +23,8 @@ const categoryList: [string, string][] = [
 const logisticsList: [string, string][] = [
   ["Air Cargo Freight", "Usafirishaji wa Mizigo kwa Ndege"],
   ["Air Cargo Order", "Kuagiza Bidhaa kwa Ndege"],
+  ["Sea Cargo Freight", "Usafirishaji wa Mizigo kwa Meli"],
+  ["Sea Cargo Order", "Kuagiza Bidhaa kwa Meli"],
 ];
 
 export const previewCategories: Category[] = [

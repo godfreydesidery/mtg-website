@@ -1,7 +1,7 @@
 import Link from "@/components/app-link";
 import type { Dictionary, Locale } from "@/lib/i18n";
 
-/** Breadcrumb, title and intro at the top of the air cargo pages. */
+/** Breadcrumb, title and intro at the top of the cargo pages. */
 export function CargoPageHeader({
   locale,
   t,
@@ -13,7 +13,7 @@ export function CargoPageHeader({
   t: Dictionary;
   title: string;
   intro: string;
-  /** Shows "Air Cargo" in the breadcrumb, for the two form pages. */
+  /** Shows "Cargo" in the breadcrumb, for the form pages. */
   parent?: boolean;
 }) {
   return (
@@ -23,7 +23,7 @@ export function CargoPageHeader({
           <Link href={`/${locale}`} className="hover:text-leaf-700">{t.nav.home}</Link> <span aria-hidden="true">/</span>{" "}
           {parent ? (
             <>
-              <Link href={`/${locale}/air-cargo`} className="hover:text-leaf-700">{t.nav.cargo}</Link> <span aria-hidden="true">/</span>{" "}
+              <Link href={`/${locale}/cargo`} className="hover:text-leaf-700">{t.nav.cargo}</Link> <span aria-hidden="true">/</span>{" "}
               {title}
             </>
           ) : (

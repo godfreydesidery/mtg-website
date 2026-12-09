@@ -6,7 +6,7 @@ import { CARGO_STATUSES, type CargoStatus } from "@/lib/cargo";
 import { deleteCargoRequest, updateCargoRequest } from "../../../actions";
 import { dangerButton, inputClass, primaryButton } from "../../../ui";
 
-/** Status, MTG's own notes, and delete, for one air cargo request. */
+/** Status, MTG's own notes, and delete, for one cargo request. */
 export function RequestControls({
   id,
   status,

@@ -148,14 +148,16 @@ create policy "admins delete product photos" on storage.objects
   for delete to authenticated using (bucket_id = 'product-photos' and public.is_admin());
 
 -- ---------------------------------------------------------------------------
--- Air cargo requests: the website's Air Cargo Order and Air Cargo Freight
--- forms. Customers never touch the table directly: the website calls
+-- Cargo requests: the website's Air Cargo Order / Freight and Sea Cargo
+-- Order / Freight forms. Customers never touch the table directly: the website calls
 -- submit_cargo_request(), which checks the data and saves it. Only admins can
 -- read, update or delete requests (in /admin/requests).
 -- ---------------------------------------------------------------------------
 create table if not exists public.cargo_requests (
   id bigint generated always as identity (start with 1001) primary key,
+  mode text not null default 'air' check (mode in ('air', 'sea')),
   kind text not null check (kind in ('order', 'freight')),   -- 'order' = buy and bring for me, 'freight' = ship my goods
+  container text check (container in ('lcl', '20ft', '40ft', '40hc', 'unsure')),  -- sea freight only
   status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
   name text not null,
   phone text not null,
@@ -170,6 +172,12 @@ create table if not exists public.cargo_requests (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Added with sea cargo: brings a table made before then up to date (does nothing on a new one).
+alter table public.cargo_requests
+  add column if not exists mode text not null default 'air' check (mode in ('air', 'sea'));
+alter table public.cargo_requests
+  add column if not exists container text check (container in ('lcl', '20ft', '40ft', '40hc', 'unsure'));
 
 create index if not exists cargo_requests_created_idx on public.cargo_requests (created_at desc);
 create index if not exists cargo_requests_status_idx on public.cargo_requests (status);
@@ -194,6 +202,9 @@ create policy "admins delete cargo requests" on public.cargo_requests
 
 -- The one way in for customers. The website checks the form first; this checks
 -- again (anyone can call it with the public key) and returns the request number.
+-- (The air-only version, without p_mode and p_container, is replaced.
+-- Both have defaults, so a website still sending the old fields keeps working.)
+drop function if exists public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]);
 create or replace function public.submit_cargo_request(
   p_kind text,
   p_name text,
@@ -204,7 +215,9 @@ create or replace function public.submit_cargo_request(
   p_to text,
   p_items jsonb,
   p_notes text,
-  p_photos text[]
+  p_photos text[],
+  p_mode text default 'air',
+  p_container text default null
 )
 returns bigint
 language plpgsql
@@ -214,7 +227,12 @@ as $$
 declare
   new_id bigint;
 begin
+  if p_mode is null or p_mode not in ('air', 'sea') then raise exception 'invalid mode'; end if;
   if p_kind is null or p_kind not in ('order', 'freight') then raise exception 'invalid kind'; end if;
+  if p_mode = 'sea' and p_kind = 'freight'
+     and (p_container is null or p_container not in ('lcl', '20ft', '40ft', '40hc', 'unsure')) then
+    raise exception 'invalid container';
+  end if;
   if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
   if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
   if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
@@ -244,9 +262,11 @@ begin
     raise exception 'too many requests';
   end if;
 
-  insert into public.cargo_requests (kind, name, phone, email, locale, from_place, to_place, items, photos, notes)
+  insert into public.cargo_requests (mode, kind, container, name, phone, email, locale, from_place, to_place, items, photos, notes)
   values (
+    p_mode,
     p_kind,
+    case when p_mode = 'sea' and p_kind = 'freight' then p_container end,
     trim(p_name),
     trim(p_phone),
     lower(trim(p_email)),
@@ -263,8 +283,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]) from public;
-grant execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[]) to anon, authenticated;
+revoke execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[], text, text) from public;
+grant execute on function public.submit_cargo_request(text, text, text, text, text, text, text, jsonb, text, text[], text, text) to anon, authenticated;
 
 grant select, update, delete on public.cargo_requests to authenticated;
 
@@ -570,7 +590,9 @@ insert into public.categories (name, name_sw, slug, section, sort_order) values
   ('Washing and Bathing', 'Kuosha na Kuoga', 'washing-and-bathing', 'shop', 470),
   ('Women''s Health', 'Afya ya Wanawake', 'womens-health', 'shop', 480),
   ('Air Cargo Freight', 'Usafirishaji wa Mizigo kwa Ndege', 'air-cargo-freight', 'logistics', 1000),
-  ('Air Cargo Order', 'Kuagiza Bidhaa kwa Ndege', 'air-cargo-order', 'logistics', 1010)
+  ('Air Cargo Order', 'Kuagiza Bidhaa kwa Ndege', 'air-cargo-order', 'logistics', 1010),
+  ('Sea Cargo Freight', 'Usafirishaji wa Mizigo kwa Meli', 'sea-cargo-freight', 'logistics', 1020),
+  ('Sea Cargo Order', 'Kuagiza Bidhaa kwa Meli', 'sea-cargo-order', 'logistics', 1030)
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------------

@@ -6,10 +6,15 @@ import {
   CARGO_COLUMNS,
   CARGO_PHOTO_BUCKET,
   cargoReference,
+  cargoTitle,
+  CONTAINER_LABELS,
+  formatFreight,
   formatKg,
   freightTotals,
+  lineVolume,
   VOLUME_DIVISOR,
   whatsappNumber,
+  type CargoMode,
   type CargoRequest,
   type FreightItem,
   type OrderItem,
@@ -26,12 +31,13 @@ const box = "rounded-2xl border border-line bg-white p-4 sm:p-6";
 // Opening lines for replies, in the language the customer used on the website.
 const replyText = {
   en: {
-    whatsapp: (name: string, ref: string) => `Hello ${name}, this is MTG Logistics about your air cargo request ${ref}.`,
-    subject: (ref: string) => `${ref}: your air cargo request – MTG Logistics`,
+    whatsapp: (name: string, ref: string, mode: CargoMode) => `Hello ${name}, this is MTG Logistics about your ${mode} cargo request ${ref}.`,
+    subject: (ref: string, mode: CargoMode) => `${ref}: your ${mode} cargo request – MTG Logistics`,
   },
   sw: {
-    whatsapp: (name: string, ref: string) => `Habari ${name}, ni MTG Logistics kuhusu ombi lako la mzigo wa ndege ${ref}.`,
-    subject: (ref: string) => `${ref}: ombi lako la mzigo wa ndege – MTG Logistics`,
+    whatsapp: (name: string, ref: string, mode: CargoMode) =>
+      `Habari ${name}, ni MTG Logistics kuhusu ombi lako la mzigo wa ${mode === "sea" ? "meli" : "ndege"} ${ref}.`,
+    subject: (ref: string, mode: CargoMode) => `${ref}: ombi lako la mzigo wa ${mode === "sea" ? "meli" : "ndege"} – MTG Logistics`,
   },
 };
 
@@ -43,7 +49,7 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
   const { data } = await supabase.from("cargo_requests").select(CARGO_COLUMNS).eq("id", Number(id)).maybeSingle();
   if (!data) notFound();
   const request = data as CargoRequest;
-  const ref = cargoReference(request.kind, request.id);
+  const ref = cargoReference(request.kind, request.id, request.mode);
   const reply = replyText[request.locale] ?? replyText.en;
 
   // The photo bucket is private: each photo gets a link that works for an hour.
@@ -57,13 +63,13 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
     {
       icon: <WhatsAppIcon className="size-4" />,
       label: "WhatsApp",
-      href: `https://wa.me/${whatsappNumber(request.phone)}?text=${encodeURIComponent(reply.whatsapp(request.name.split(" ")[0], ref))}`,
+      href: `https://wa.me/${whatsappNumber(request.phone)}?text=${encodeURIComponent(reply.whatsapp(request.name.split(" ")[0], ref, request.mode))}`,
     },
     { icon: <PhoneIcon className="size-4" />, label: "Call", href: `tel:${request.phone.replace(/[^\d+]/g, "")}` },
     {
       icon: <MailIcon className="size-4" />,
       label: "Email",
-      href: `mailto:${request.email}?subject=${encodeURIComponent(reply.subject(ref))}`,
+      href: `mailto:${request.email}?subject=${encodeURIComponent(reply.subject(ref, request.mode))}`,
     },
   ];
 
@@ -72,10 +78,10 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
       <Link href="/admin/requests" className="text-sm font-semibold text-navy-600 hover:underline">← All requests</Link>
       <div className="mb-5 mt-2 flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-black text-ink">{ref}</h1>
-        <KindBadge kind={request.kind} />
+        <KindBadge mode={request.mode} kind={request.kind} />
         <StatusBadge status={request.status} />
         <span className="w-full text-sm text-muted">
-          {request.kind === "order" ? "Air Cargo Order" : "Air Cargo Freight"} · sent {formatWhen(request.created_at)} ·{" "}
+          {cargoTitle(request.mode, request.kind)} · sent {formatWhen(request.created_at)} ·{" "}
           {request.locale === "sw" ? "in Swahili" : "in English"}
         </span>
       </div>
@@ -156,13 +162,20 @@ function OrderItems({ items, photoLinks }: { items: OrderItem[]; photoLinks: Map
 
 function FreightItems({ request }: { request: CargoRequest }) {
   const items = request.items as FreightItem[];
-  const totals = freightTotals(items);
+  const mode = request.mode;
+  const totals = freightTotals(items, mode);
+  const sea = mode === "sea";
   return (
     <section className={box}>
       <h2 className="font-bold text-ink">Cargo</h2>
       <p className="mt-2 text-lg font-bold text-navy-700">
         {request.from_place} <span className="text-muted">→</span> {request.to_place}
       </p>
+      {request.container && (
+        <p className="mt-1 text-sm text-ink">
+          Container: <strong>{CONTAINER_LABELS[request.container]}</strong>
+        </p>
+      )}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[34rem] text-left text-sm">
           <thead className="text-xs uppercase tracking-wider text-muted">
@@ -171,7 +184,7 @@ function FreightItems({ request }: { request: CargoRequest }) {
               <th className="py-2 pr-3 text-right font-semibold">Pcs</th>
               <th className="py-2 pr-3 text-right font-semibold">L × W × H (cm)</th>
               <th className="py-2 pr-3 text-right font-semibold">kg / pc</th>
-              <th className="py-2 text-right font-semibold">Volume kg</th>
+              <th className="py-2 text-right font-semibold">{sea ? "CBM" : "Volume kg"}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -181,7 +194,7 @@ function FreightItems({ request }: { request: CargoRequest }) {
                 <td className="py-2 pr-3 text-right">{item.pieces}</td>
                 <td className="py-2 pr-3 text-right">{item.length} × {item.width} × {item.height}</td>
                 <td className="py-2 pr-3 text-right">{item.weight}</td>
-                <td className="py-2 text-right">{formatKg((item.pieces * item.length * item.width * item.height) / VOLUME_DIVISOR)}</td>
+                <td className="py-2 text-right">{formatFreight(lineVolume(item, mode), mode)}</td>
               </tr>
             ))}
           </tbody>
@@ -191,8 +204,8 @@ function FreightItems({ request }: { request: CargoRequest }) {
         {[
           ["Pieces", String(totals.pieces)],
           ["Total weight", formatKg(totals.actual)],
-          [`Volume weight (÷${VOLUME_DIVISOR})`, formatKg(totals.volume)],
-          ["Chargeable", formatKg(totals.chargeable)],
+          sea ? ["Total volume", formatFreight(totals.volume, mode)] : [`Volume weight (÷${VOLUME_DIVISOR})`, formatKg(totals.volume)],
+          [sea ? "Chargeable (W/M, 1 CBM = 1,000 kg)" : "Chargeable", formatFreight(totals.chargeable, mode)],
         ].map(([label, value], n) => (
           <div key={label} className={`rounded-xl p-3 ${n === 3 ? "bg-leaf-50 ring-2 ring-leaf-500" : "bg-paper"}`}>
             <dt className="text-xs text-muted">{label}</dt>

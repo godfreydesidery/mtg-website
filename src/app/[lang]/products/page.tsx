@@ -4,7 +4,8 @@ import { Suspense, ViewTransition } from "react";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
-import { PlaneIcon } from "@/components/icons";
+import { PlaneIcon, ShipIcon } from "@/components/icons";
+import { cargoFormPath, type CargoKind } from "@/lib/cargo";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product-card";
 import { PageTransition } from "@/components/page-transition";
 import { whatsappLink } from "@/lib/site";
@@ -165,16 +166,19 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
   );
 }
 
-/** Above a logistics category's list: points to the matching air cargo form. */
+/** Above a logistics category's list: points to the matching cargo form. */
 function CargoBanner({ slug, locale, t }: { slug: string; locale: Locale; t: Dictionary }) {
-  const b = t.cargo.banner;
-  const all = [
-    { kind: "order", question: b.order, cta: b.orderCta },
-    { kind: "freight", question: b.freight, cta: b.freightCta },
-  ];
-  // The "air-cargo-order" category shows only the order form, "air-cargo-freight" only freight; any other shows both.
+  // "sea-cargo-order" shows only the sea order form, "air-cargo-freight" only air freight, and so on.
+  // A category without "sea" in its name counts as air; one without "order" or "freight" shows both.
+  const mode = slug.includes("sea") ? "sea" : "air";
+  const all = (["order", "freight"] as CargoKind[]).map((kind) => ({
+    kind,
+    question: t.cargo[mode][kind].banner,
+    cta: t.cargo[mode][kind].bannerCta,
+  }));
   const match = all.filter((l) => slug.endsWith(l.kind));
   const links = match.length ? match : all;
+  const Icon = mode === "sea" ? ShipIcon : PlaneIcon;
   return (
     <div className="mb-5 grid gap-3 sm:grid-cols-2">
       {links.map((l) => (
@@ -183,9 +187,9 @@ function CargoBanner({ slug, locale, t }: { slug: string; locale: Locale; t: Dic
           className={`flex flex-wrap items-center justify-between gap-3 bg-navy-700 p-4 text-white ${links.length === 1 ? "sm:col-span-2" : ""}`}
         >
           <p className="flex items-center gap-3 font-semibold">
-            <PlaneIcon className="size-6 shrink-0 text-leaf-500" /> {l.question}
+            <Icon className="size-6 shrink-0 text-leaf-500" /> {l.question}
           </p>
-          <Link href={`/${locale}/air-cargo/${l.kind}`} className="shrink-0 bg-leaf-600 px-4 py-2 text-sm font-bold hover:bg-leaf-700">
+          <Link href={`/${locale}${cargoFormPath(mode, l.kind)}`} className="shrink-0 bg-leaf-600 px-4 py-2 text-sm font-bold hover:bg-leaf-700">
             {l.cta}
           </Link>
         </div>

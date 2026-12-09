@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, startTransition, type Reac
 import { Spinner } from "@/components/spinner";
 import { WhatsAppIcon } from "@/components/icons";
 import { whatsappLink } from "@/lib/site";
-import type { CargoError, CargoKind } from "@/lib/cargo";
+import type { CargoError, CargoKind, CargoMode } from "@/lib/cargo";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { submitCargoRequest } from "../actions";
 import { card, fieldLabel, input, primaryButton } from "@/components/form-ui";
@@ -17,10 +17,12 @@ const FIELD_FOR_ERROR: Partial<Record<CargoError, string>> = {
   phone: "phone",
   email: "email",
   route: "from",
+  container: "container",
   notes: "notes",
 };
 
 type Props = {
+  mode: CargoMode;
   kind: CargoKind;
   locale: Locale;
   t: CargoText;
@@ -33,7 +35,7 @@ type Props = {
 };
 
 /**
- * The parts both air cargo forms share: contact details, the send button,
+ * The parts all cargo forms (air and sea, order and freight) share: contact details, the send button,
  * error messages and the "request received" screen. The items section is
  * passed in as children, and its rows as `items` (sent as JSON).
  */
@@ -47,7 +49,7 @@ export function CargoForm(props: Props) {
   return <Form key={round} {...props} onReset={reset} />;
 }
 
-function Form({ kind, locale, t, items, busy, onReset, children }: Props) {
+function Form({ mode, kind, locale, t, items, busy, onReset, children }: Props) {
   const [state, action, sending] = useActionState(submitCargoRequest, undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -61,7 +63,9 @@ function Form({ kind, locale, t, items, busy, onReset, children }: Props) {
     } else if (state?.error) {
       const field = FIELD_FOR_ERROR[state.error];
       const target = field ? formRef.current?.elements.namedItem(field) : null;
-      if (target instanceof HTMLElement) target.focus();
+      // A group of radio buttons comes back as a list: focus the first one.
+      const element = target instanceof RadioNodeList ? target[0] : target;
+      if (element instanceof HTMLElement) element.focus();
       else errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [state]); // runs when a new answer comes back from the server
@@ -81,7 +85,7 @@ function Form({ kind, locale, t, items, busy, onReset, children }: Props) {
         <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">{s.text}</p>
         <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
-            href={whatsappLink(`${s.whatsappMessage} ${state.reference}.`)}
+            href={whatsappLink(`${t[mode].whatsappMessage} ${state.reference}.`)}
             className="inline-flex items-center gap-2 rounded-xl bg-leaf-600 px-5 py-3 text-sm font-bold text-white hover:bg-leaf-700"
           >
             <WhatsAppIcon className="size-4" /> {s.whatsapp}
@@ -99,6 +103,7 @@ function Form({ kind, locale, t, items, busy, onReset, children }: Props) {
     event.preventDefault();
     if (busy || sending) return;
     const formData = new FormData(event.currentTarget);
+    formData.set("mode", mode);
     formData.set("kind", kind);
     formData.set("items", JSON.stringify(items));
     formData.set("locale", locale);
