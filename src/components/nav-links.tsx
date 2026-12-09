@@ -7,11 +7,12 @@ import type { Locale } from "@/lib/i18n";
 type Labels = { home: string; products: string; cargo: string; contact: string };
 type Variant = "bar" | "menu";
 
-function items(locale: Locale, labels: Labels) {
+function items(locale: Locale, labels: Labels): { href: string; label: string; also?: string[] }[] {
   return [
     { href: `/${locale}`, label: labels.home },
     { href: `/${locale}/products`, label: labels.products },
-    { href: `/${locale}/air-cargo`, label: labels.cargo },
+    // The form pages live under /air-cargo and /sea-cargo, and count as "Cargo" too.
+    { href: `/${locale}/cargo`, label: labels.cargo, also: [`/${locale}/air-cargo`, `/${locale}/sea-cargo`] },
     { href: `/${locale}/contact`, label: labels.contact },
   ];
 }
@@ -43,8 +44,8 @@ export function PlainNavLinks({ locale, labels, variant }: { locale: Locale; lab
 export function NavLinks({ locale, labels, variant }: { locale: Locale; labels: Labels; variant: Variant }) {
   const pathname = usePathname();
   const s = styles[variant];
-  return items(locale, labels).map(({ href, label }) => {
-    const active = href === `/${locale}` ? pathname === href : pathname.startsWith(href);
+  return items(locale, labels).map(({ href, label, also = [] }) => {
+    const active = href === `/${locale}` ? pathname === href : [href, ...also].some((prefix) => pathname.startsWith(prefix));
     return (
       <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${s.base} ${active ? s.active : s.idle}`}>
         {label}

@@ -1,26 +1,7 @@
-import type { Metadata } from "next";
-import { getI18n } from "@/lib/locale";
-import { PageTransition } from "@/components/page-transition";
-import { CargoPageHeader } from "../_components/page-header";
-import { OrderForm } from "../_components/order-form";
+import { CargoFormPage, cargoFormMetadata } from "../../cargo/_components/form-page";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
-  return {
-    title: t.cargo.order.title,
-    description: t.cargo.order.metaDescription,
-    alternates: { languages: { sw: "/sw/air-cargo/order", en: "/en/air-cargo/order" } },
-  };
-}
+export const generateMetadata = () => cargoFormMetadata("air", "order");
 
-export default async function AirCargoOrderPage() {
-  const { locale, t } = await getI18n();
-  return (
-    <PageTransition>
-      <CargoPageHeader locale={locale} t={t} title={t.cargo.order.title} intro={t.cargo.order.intro} parent />
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-        <OrderForm locale={locale} t={t.cargo} />
-      </div>
-    </PageTransition>
-  );
+export default function AirCargoOrderPage() {
+  return <CargoFormPage mode="air" kind="order" />;
 }

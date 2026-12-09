@@ -3,21 +3,22 @@
 import { after } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { cargoReference, checkSubmission, type CargoError, type CargoKind } from "@/lib/cargo";
+import { cargoReference, checkSubmission, type CargoError, type CargoKind, type CargoMode } from "@/lib/cargo";
 import { customerEmail, mtgEmail } from "@/lib/cargo-emails";
 import { emailSettings, sendEmail } from "@/lib/email";
 
 export type CargoFormState = { ok: true; reference: string } | { ok: false; error: CargoError } | undefined;
 
-/** Saves an Air Cargo Order or Air Cargo Freight request and returns its reference number. */
+/** Saves an air or sea cargo order or freight request and returns its reference number. */
 export async function submitCargoRequest(_prev: CargoFormState, formData: FormData): Promise<CargoFormState> {
+  const mode = formData.get("mode") as CargoMode;
   const kind = formData.get("kind") as CargoKind;
-  if (kind !== "order" && kind !== "freight") return { ok: false, error: "generic" };
+  if ((mode !== "air" && mode !== "sea") || (kind !== "order" && kind !== "freight")) return { ok: false, error: "generic" };
 
   // Hidden field that people never see. Bots fill it in; they get a polite answer and nothing is saved.
-  if (String(formData.get("website") ?? "").trim()) return { ok: true, reference: cargoReference(kind, 0) };
+  if (String(formData.get("website") ?? "").trim()) return { ok: true, reference: cargoReference(kind, 0, mode) };
 
-  const checked = checkSubmission(kind, formData);
+  const checked = checkSubmission(mode, kind, formData);
   if ("error" in checked) return { ok: false, error: checked.error };
   if (!isSupabaseConfigured) return { ok: false, error: "notConfigured" };
 
@@ -33,13 +34,15 @@ export async function submitCargoRequest(_prev: CargoFormState, formData: FormDa
     p_items: d.items,
     p_notes: d.notes,
     p_photos: d.photos,
+    p_mode: d.mode,
+    p_container: d.container,
   });
 
   if (error || typeof id !== "number") {
-    console.error(`Could not save ${kind} request: ${error?.message ?? "no id returned"}`);
+    console.error(`Could not save ${mode} ${kind} request: ${error?.message ?? "no id returned"}`);
     return { ok: false, error: error?.message.includes("too many requests") ? "rateLimit" : "generic" };
   }
-  const reference = cargoReference(kind, id);
+  const reference = cargoReference(kind, id, mode);
 
   // Emails go out after the customer has their answer, so a slow or failed email never holds up or loses a request.
   after(async () => {

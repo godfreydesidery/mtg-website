@@ -1,4 +1,13 @@
-import { CARGO_STATUSES, freightTotals, formatKg, type CargoRequest, type CargoStatus, type FreightItem, type OrderItem } from "@/lib/cargo";
+import {
+  CARGO_STATUSES,
+  CONTAINER_LABELS,
+  formatFreight,
+  freightTotals,
+  type CargoRequest,
+  type CargoStatus,
+  type FreightItem,
+  type OrderItem,
+} from "@/lib/cargo";
 
 const STATUS_STYLE: Record<CargoStatus, string> = {
   new: "bg-leaf-600 text-white",
@@ -12,10 +21,15 @@ export function StatusBadge({ status }: { status: CargoStatus }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_STYLE[status]}`}>{label}</span>;
 }
 
-export function KindBadge({ kind }: { kind: CargoRequest["kind"] }) {
+/** "Air · Order", "Sea · Freight"… */
+export function KindBadge({ mode, kind }: Pick<CargoRequest, "mode" | "kind">) {
   return (
-    <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-ink">
-      {kind === "order" ? "Order" : "Freight"}
+    <span
+      className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+        mode === "sea" ? "border-sky-300 bg-sky-50 text-sky-900" : "border-line text-ink"
+      }`}
+    >
+      {mode === "sea" ? "Sea" : "Air"} · {kind === "order" ? "Order" : "Freight"}
     </span>
   );
 }
@@ -29,6 +43,7 @@ export function summary(request: CargoRequest) {
     const first = items.slice(0, 2).map((i) => `${i.name} ×${i.qty}`).join(", ");
     return `${items.length} item${items.length === 1 ? "" : "s"}: ${first}${items.length > 2 ? ", …" : ""}`;
   }
-  const totals = freightTotals(request.items as FreightItem[]);
-  return `${request.from_place} → ${request.to_place} · ${totals.pieces} pcs · ${formatKg(totals.chargeable)} chargeable`;
+  const totals = freightTotals(request.items as FreightItem[], request.mode);
+  const container = request.container ? ` · ${CONTAINER_LABELS[request.container]}` : "";
+  return `${request.from_place} → ${request.to_place}${container} · ${totals.pieces} pcs · ${formatFreight(totals.chargeable, request.mode)} chargeable`;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { formatKg, freightTotals, MAX_ITEMS } from "@/lib/cargo";
+import { formatFreight, formatKg, freightTotals, MAX_ITEMS, MAX_PIECE_KG, MAX_SIZE_CM, type CargoMode } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
 import { CargoForm, Req, type CargoText } from "./cargo-form";
 import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
@@ -11,9 +11,10 @@ type Field = Exclude<keyof Row, "id">;
 
 const emptyRow = (id: number): Row => ({ id, description: "", pieces: "1", length: "", width: "", height: "", weight: "" });
 
-/** Air Cargo Freight: route and cargo details, for a shipping quote. */
-export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
+/** Air or Sea Cargo Freight: route (and for sea, the container) and cargo details, for a shipping quote. */
+export function FreightForm({ mode, locale, t }: { mode: CargoMode; locale: Locale; t: CargoText }) {
   const fr = t.freight;
+  const m = t[mode];
   const nextId = useRef(2);
   const [rows, setRows] = useState<Row[]>(() => [emptyRow(1)]);
 
@@ -30,6 +31,7 @@ export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
       height: Number(r.height),
       weight: Number(r.weight),
     })),
+    mode,
   );
   const items = rows.map((r) => ({
     description: r.description,
@@ -58,24 +60,47 @@ export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
   );
 
   return (
-    <CargoForm kind="freight" locale={locale} t={t} items={items} onReset={() => setRows([emptyRow(nextId.current++)])}>
+    <CargoForm mode={mode} kind="freight" locale={locale} t={t} items={items} onReset={() => setRows([emptyRow(nextId.current++)])}>
       <section className={card}>
         <h2 className="text-lg font-bold text-ink">{fr.routeTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className={fieldLabel}>{fr.from} <Req label={t.form.required} /></span>
-            <input name="from" list="cargo-places" required minLength={2} maxLength={120} placeholder={fr.fromPlaceholder} className={input} />
+            <input name="from" list="cargo-places" required minLength={2} maxLength={120} placeholder={m.fromPlaceholder} className={input} />
           </label>
           <label className="block">
             <span className={fieldLabel}>{fr.to} <Req label={t.form.required} /></span>
             <input name="to" list="cargo-places" required minLength={2} maxLength={120} defaultValue={fr.toDefault} className={input} />
           </label>
         </div>
-        <p className={hint}>{fr.routeHint}</p>
+        <p className={hint}>{m.routeHint}</p>
         <datalist id="cargo-places">
-          {fr.places.map((place) => <option key={place} value={place} />)}
+          {m.places.map((place) => <option key={place} value={place} />)}
         </datalist>
       </section>
+
+      {mode === "sea" && (
+        <fieldset className={card}>
+          <legend className="float-left w-full text-lg font-bold text-ink">
+            {fr.containerTitle} <Req label={t.form.required} />
+          </legend>
+          <p className="clear-left pt-1 text-sm text-muted">{fr.containerHint}</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {fr.containers.map(([value, name, text]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper/60 p-3 hover:border-leaf-500 has-[:checked]:border-leaf-600 has-[:checked]:bg-leaf-50 has-[:checked]:ring-1 has-[:checked]:ring-leaf-600"
+              >
+                <input type="radio" name="container" value={value} required className="mt-1 size-4 accent-leaf-600" />
+                <span>
+                  <span className="block font-semibold text-ink">{name}</span>
+                  <span className="block text-sm text-muted">{text}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <section className={card}>
         <h2 className="text-lg font-bold text-ink">{fr.cargoTitle}</h2>
@@ -108,10 +133,10 @@ export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
                 {number(row, "pieces", fr.pieces, { whole: true, max: 100000 })}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {number(row, "length", fr.length, { max: 1000 })}
-                {number(row, "width", fr.width, { max: 1000 })}
-                {number(row, "height", fr.height, { max: 1000 })}
-                {number(row, "weight", fr.weight, { max: 10000 })}
+                {number(row, "length", fr.length, { max: MAX_SIZE_CM })}
+                {number(row, "width", fr.width, { max: MAX_SIZE_CM })}
+                {number(row, "height", fr.height, { max: MAX_SIZE_CM })}
+                {number(row, "weight", fr.weight, { max: MAX_PIECE_KG })}
               </div>
             </li>
           ))}
@@ -128,8 +153,8 @@ export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
             {[
               [fr.totalPieces, String(totals.pieces)],
               [fr.actualWeight, formatKg(totals.actual)],
-              [fr.volumeWeight, formatKg(totals.volume)],
-              [fr.chargeable, formatKg(totals.chargeable)],
+              [m.volume, formatFreight(totals.volume, mode)],
+              [m.chargeable, formatFreight(totals.chargeable, mode)],
             ].map(([label, value], n) => (
               <div key={label} className={n === 3 ? "rounded-lg bg-white p-2.5 ring-2 ring-leaf-500" : "rounded-lg bg-white p-2.5"}>
                 <dt className="text-xs text-muted">{label}</dt>
@@ -137,7 +162,7 @@ export function FreightForm({ locale, t }: { locale: Locale; t: CargoText }) {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs leading-relaxed text-navy-800/80">{fr.totalsNote}</p>
+          <p className="mt-3 text-xs leading-relaxed text-navy-800/80">{m.totalsNote}</p>
         </div>
       </section>
     </CargoForm>

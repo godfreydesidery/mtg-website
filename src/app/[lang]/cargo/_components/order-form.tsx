@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { resizePhoto } from "@/lib/resize-photo";
-import { CARGO_PHOTO_BUCKET, MAX_ITEMS, MAX_PHOTOS_PER_ITEM } from "@/lib/cargo";
+import { CARGO_PHOTO_BUCKET, MAX_ITEMS, MAX_PHOTOS_PER_ITEM, type CargoMode } from "@/lib/cargo";
 import type { Locale } from "@/lib/i18n";
 import { CargoForm, Req, type CargoText } from "./cargo-form";
 import { addButton, card, fieldLabel, hint, input, removeButton } from "@/components/form-ui";
@@ -14,8 +14,8 @@ type Row = { id: number; name: string; qty: string; link: string; photos: Photo[
 
 const emptyRow = (id: number): Row => ({ id, name: "", qty: "1", link: "", photos: [], uploading: 0 });
 
-/** Air Cargo Order: the items the customer wants MTG to buy and bring. */
-export function OrderForm({ locale, t }: { locale: Locale; t: CargoText }) {
+/** Air or Sea Cargo Order: the items the customer wants MTG to buy and bring. */
+export function OrderForm({ mode, locale, t }: { mode: CargoMode; locale: Locale; t: CargoText }) {
   const o = t.order;
   const nextId = useRef(2);
   const [rows, setRows] = useState<Row[]>(() => [emptyRow(1)]);
@@ -72,6 +72,7 @@ export function OrderForm({ locale, t }: { locale: Locale; t: CargoText }) {
 
   return (
     <CargoForm
+      mode={mode}
       kind="order"
       locale={locale}
       t={t}

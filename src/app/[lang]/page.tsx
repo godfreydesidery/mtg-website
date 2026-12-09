@@ -77,7 +77,7 @@ export default async function HomePage() {
             dark
           />
 
-          {/* Air cargo (tall) */}
+          {/* Air & sea cargo (tall) */}
           <div className="col-span-2 flex flex-col items-center justify-between gap-6 bg-navy-700 p-6 text-center text-white md:col-span-1 md:col-start-4 md:row-span-2 md:row-start-1">
             <div className="grid size-40 place-items-center rounded-full bg-white p-5 lg:size-44">
               <Image src="/logo-mark.png" alt="" width={640} height={475} className="h-auto w-full" />
@@ -87,7 +87,7 @@ export default async function HomePage() {
               <h2 className="mt-1 text-2xl font-extrabold leading-tight">{h.tiles.cargo.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-leaf-100">{h.tiles.cargo.text}</p>
             </div>
-            <Link href={`/${locale}/air-cargo/order`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
+            <Link href={`/${locale}/cargo`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
               <PlaneIcon className="size-4" /> {h.tiles.cargo.cta}
             </Link>
           </div>

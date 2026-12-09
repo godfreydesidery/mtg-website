@@ -180,7 +180,7 @@ export async function deleteCategory(id: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Air cargo requests (from the website's Air Cargo Order and Freight forms)
+// Cargo requests (from the website's air and sea cargo order and freight forms)
 // ---------------------------------------------------------------------------
 export async function updateCargoRequest(id: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
