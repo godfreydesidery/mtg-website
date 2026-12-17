@@ -9,12 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "",
     "/products",
     "/contact",
-    "/cargo",
-    "/air-cargo/order",
-    "/air-cargo/freight",
-    "/sea-cargo/order",
-    "/sea-cargo/freight",
-    ...categories.map((c) => `/products?category=${c.slug}`),
+    ...categories.filter((c) => c.section !== "logistics").map((c) => `/products?category=${c.slug}`),
     ...products.map((p) => `/products/${p.slug}`),
   ];
 

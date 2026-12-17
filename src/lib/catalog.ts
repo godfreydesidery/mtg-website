@@ -40,13 +40,22 @@ export async function getCategories(): Promise<Category[]> {
   return data;
 }
 
-/** All products shown on the website, newest first. */
+/** How long a product counts as a "New arrival" (badge on its card, home page section). */
+export const NEW_PRODUCT_DAYS = 30;
+
+/** Marks the products added in the last NEW_PRODUCT_DAYS days. */
+function markNew(products: Product[]): Product[] {
+  const since = Date.now() - NEW_PRODUCT_DAYS * 24 * 60 * 60 * 1000;
+  return products.map((p) => ({ ...p, is_new: new Date(p.created_at).getTime() >= since }));
+}
+
+/** All products shown on the website, newest first. Kept at most an hour, so "new" badges expire on time. */
 export async function getProducts(): Promise<Product[]> {
   "use cache";
   cacheTag("products");
   if (isPreview) {
     cacheLife("hours");
-    return previewProducts;
+    return markNew(previewProducts);
   }
 
   const { data, error } = await createPublicClient()
@@ -56,7 +65,7 @@ export async function getProducts(): Promise<Product[]> {
     .order("created_at", { ascending: false });
   if (error) return loadFailed("products", error.message);
   cacheLife("hours");
-  return data as Product[];
+  return markNew(data as Product[]);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -66,4 +75,9 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
 export function isOnSale(p: Pick<Product, "price" | "old_price">) {
   return p.price != null && p.old_price != null && p.old_price > p.price;
+}
+
+/** How much cheaper a product on sale is, in whole percent (e.g. 25). */
+export function salePercent(p: Pick<Product, "price" | "old_price">) {
+  return isOnSale(p) ? Math.round((1 - p.price! / p.old_price!) * 100) : 0;
 }

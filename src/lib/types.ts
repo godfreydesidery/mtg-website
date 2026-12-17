@@ -1,4 +1,4 @@
-/** "shop" = store products; "logistics" = MTG Logistics services (air cargo). */
+/** "shop" = store products; "logistics" = the old MTG Logistics (cargo) categories, no longer shown on the website. */
 export type CategorySection = "shop" | "logistics";
 
 export type Category = {
@@ -31,6 +31,8 @@ export type Product = {
   is_featured: boolean;
   is_visible: boolean;
   created_at: string;
+  /** Added in the last NEW_PRODUCT_DAYS days (worked out when the catalogue is loaded, not stored). */
+  is_new?: boolean;
 };
 
 export const PRODUCT_COLUMNS =

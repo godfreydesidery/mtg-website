@@ -32,6 +32,19 @@ export async function generateMetadata(props: LayoutProps<"/[lang]">): Promise<M
 
 export const viewport: Viewport = { themeColor: "#0c3573" };
 
+// The registered company, for search engines and ad platforms (Meta checks the legal name).
+const organization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: site.name,
+  legalName: site.legalName,
+  url: site.url,
+  email: site.email,
+  telephone: site.phone,
+  identifier: { "@type": "PropertyValue", name: "Company registration number", value: site.registrationNo },
+  address: { "@type": "PostalAddress", streetAddress: "Kilimanjaro Road", addressLocality: "Moshi", addressCountry: "TZ" },
+};
+
 export default async function SiteLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
@@ -40,6 +53,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={lang} className={`${poppins.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
         <SiteHeader />
         {isPreview && (
           <p className="bg-[#fff4cc] px-4 py-2 text-center text-xs font-medium text-[#6b5200]">{t.header.preview}</p>

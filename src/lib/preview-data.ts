@@ -20,16 +20,8 @@ const categoryList: [string, string][] = [
   ["Joint Health", "Afya ya Viungo"],
 ];
 
-const logisticsList: [string, string][] = [
-  ["Air Cargo Freight", "Usafirishaji wa Mizigo kwa Ndege"],
-  ["Air Cargo Order", "Kuagiza Bidhaa kwa Ndege"],
-  ["Sea Cargo Freight", "Usafirishaji wa Mizigo kwa Meli"],
-  ["Sea Cargo Order", "Kuagiza Bidhaa kwa Meli"],
-];
-
 export const previewCategories: Category[] = [
   ...categoryList.map(([name, name_sw]) => ({ name, name_sw, section: "shop" as const })),
-  ...logisticsList.map(([name, name_sw]) => ({ name, name_sw, section: "logistics" as const })),
 ].map((c, i) => ({ ...c, id: -(i + 1), slug: slugify(c.name) }));
 
 const cat = (name: string) => previewCategories.find((c) => c.name === name)!.id;

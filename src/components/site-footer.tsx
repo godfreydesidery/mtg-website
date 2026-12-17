@@ -29,7 +29,7 @@ export async function SiteFooter() {
           <ul className="space-y-2.5 text-sm">
             <li><Link className="hover:text-white" href={`/${locale}`}>{t.nav.home}</Link></li>
             <li><Link className="hover:text-white" href={`/${locale}/products`}>{t.footer.allProducts}</Link></li>
-            <li><Link className="hover:text-white" href={`/${locale}/cargo`}>{t.nav.cargo}</Link></li>
+            <li><a className="hover:text-white" href={`${site.cargoUrl}/${locale}`}>{t.footer.cargo}</a></li>
             <li><Link className="hover:text-white" href={`/${locale}/contact`}>{t.footer.contact}</Link></li>
             <li className="pt-2">
               <Link className="hover:text-white" href={`/${locale === "sw" ? "en" : "sw"}`}>
@@ -40,7 +40,13 @@ export async function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-navy-100/70">© {site.name}. {t.footer.note}</p>
+        <div className="mx-auto max-w-7xl space-y-1 px-4 py-5 text-xs text-navy-100/70">
+          <p>
+            © <strong className="font-semibold text-navy-100">{site.legalName}</strong> · {t.footer.regNo} {site.registrationNo} ·{" "}
+            {t.footer.registeredOffice}: {site.registeredOffice} · <a className="hover:text-white" href={`mailto:${site.email}`}>{site.email}</a>
+          </p>
+          <p>{t.footer.note}</p>
+        </div>
       </div>
     </footer>
   );

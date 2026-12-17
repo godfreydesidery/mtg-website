@@ -5,10 +5,9 @@ import { getCategories, getProducts } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
 import { PlaneIcon, ShipIcon } from "@/components/icons";
-import { cargoFormPath, type CargoKind } from "@/lib/cargo";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product-card";
 import { PageTransition } from "@/components/page-transition";
-import { whatsappLink } from "@/lib/site";
+import { site, whatsappLink } from "@/lib/site";
 import { splitBySection, type Category } from "@/lib/types";
 import { search } from "@/lib/search";
 
@@ -112,12 +111,6 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
               {l.all} <span className="text-xs text-muted">{products.length}</span>
             </Link>
             {sections.shop.map(sideLink)}
-            {sections.logistics.length > 0 && (
-              <>
-                <p className="mt-2 border-t border-line px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-muted">{t.header.logistics}</p>
-                {sections.logistics.map(sideLink)}
-              </>
-            )}
           </nav>
         </div>
       </aside>
@@ -127,7 +120,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
 
         <nav aria-label={l.categoriesLabel} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:hidden">
           <Link href={withQuery()} className={chip(!category)}>{l.all}</Link>
-          {[...sections.shop, ...sections.logistics].map((c) => (
+          {sections.shop.map((c) => (
             <Link key={c.id} href={withQuery(c.slug)} className={chip(c.id === category?.id)}>{categoryName(c, locale)}</Link>
           ))}
         </nav>
@@ -166,34 +159,21 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
   );
 }
 
-/** Above a logistics category's list: points to the matching cargo form. */
+/**
+ * Shown for an old "logistics" (cargo) category link: cargo is now on MNN Forwarding's
+ * website, so this points there ("sea-cargo-…" to sea cargo, anything else to air cargo).
+ */
 function CargoBanner({ slug, locale, t }: { slug: string; locale: Locale; t: Dictionary }) {
-  // "sea-cargo-order" shows only the sea order form, "air-cargo-freight" only air freight, and so on.
-  // A category without "sea" in its name counts as air; one without "order" or "freight" shows both.
-  const mode = slug.includes("sea") ? "sea" : "air";
-  const all = (["order", "freight"] as CargoKind[]).map((kind) => ({
-    kind,
-    question: t.cargo[mode][kind].banner,
-    cta: t.cargo[mode][kind].bannerCta,
-  }));
-  const match = all.filter((l) => slug.endsWith(l.kind));
-  const links = match.length ? match : all;
-  const Icon = mode === "sea" ? ShipIcon : PlaneIcon;
+  const sea = slug.includes("sea");
+  const Icon = sea ? ShipIcon : PlaneIcon;
   return (
-    <div className="mb-5 grid gap-3 sm:grid-cols-2">
-      {links.map((l) => (
-        <div
-          key={l.kind}
-          className={`flex flex-wrap items-center justify-between gap-3 bg-navy-700 p-4 text-white ${links.length === 1 ? "sm:col-span-2" : ""}`}
-        >
-          <p className="flex items-center gap-3 font-semibold">
-            <Icon className="size-6 shrink-0 text-leaf-500" /> {l.question}
-          </p>
-          <Link href={`/${locale}${cargoFormPath(mode, l.kind)}`} className="shrink-0 bg-leaf-600 px-4 py-2 text-sm font-bold hover:bg-leaf-700">
-            {l.cta}
-          </Link>
-        </div>
-      ))}
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-navy-700 p-4 text-white">
+      <p className="flex items-center gap-3 font-semibold">
+        <Icon className="size-6 shrink-0 text-leaf-500" /> {t.home.tiles.cargo.text}
+      </p>
+      <a href={`${site.cargoUrl}/${locale}/${sea ? "sea" : "air"}-cargo`} className="shrink-0 bg-leaf-600 px-4 py-2 text-sm font-bold hover:bg-leaf-700">
+        {t.home.tiles.cargo.cta}
+      </a>
     </div>
   );
 }

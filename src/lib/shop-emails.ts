@@ -1,4 +1,4 @@
-// Emails for shop orders. Pure functions (no sending here), like cargo-emails.ts.
+// Emails for shop orders. Pure functions (no sending here); sending is in email.ts.
 //   orderPlacedMtg         to MTG: new order (Reply-To: customer)
 //   orderPlacedCustomer    to the customer: what they ordered, how to pay, link to their order page
 //   paymentSubmittedMtg    to MTG: the customer sent a transaction ID, check it and mark the order paid

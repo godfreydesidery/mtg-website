@@ -1,6 +1,6 @@
 import "server-only";
 import { site } from "./site";
-import type { Email } from "./cargo-emails";
+import type { Email } from "./email-layout";
 
 // Email is sent through Resend (resend.com) with a plain HTTPS call.
 // Settings (Vercel → Settings → Environment Variables; see .env.example):

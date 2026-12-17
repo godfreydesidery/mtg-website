@@ -1,6 +1,11 @@
 // Business details shown across the website. Change them here.
 export const site = {
   name: "MTG General Store and Logistics",
+  // The company as registered: shown in the footer of every page and on the Contact
+  // page (Meta and other ad platforms check the website for it).
+  legalName: "MTG GENERAL SUPPLIERS LTD",
+  registrationNo: "104686",
+  registeredOffice: "Kilimanjaro Road, Moshi Town, Tanzania",
   shortName: "MTG",
   tagline: "General Store and Logistics",
   phoneDisplay: "+255 688 523 141",
@@ -10,6 +15,8 @@ export const site = {
   area: "Kijitonyama", // the written address is in each language's text (address in src/lib/i18n.ts)
   mapQuery: "Mpakani A, Kijitonyama, Dar es Salaam, Tanzania",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mtgsuppliers.com").replace(/\/$/, ""),
+  // Air and sea cargo is handled by MNN Forwarding on its own website.
+  cargoUrl: "https://mnnforwardingcargo.com",
 };
 
 export function whatsappLink(message?: string) {

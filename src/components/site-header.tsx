@@ -83,7 +83,7 @@ export async function SiteHeader() {
               }
               panelClassName="absolute left-0 top-full z-40 max-h-[70vh] w-full overflow-y-auto border border-line bg-white py-2 shadow-xl"
             >
-              <CategoryLinks locale={locale} categories={categories} allLabel={h.allProducts} logisticsLabel={h.logistics} />
+              <CategoryLinks locale={locale} categories={categories} allLabel={h.allProducts} />
             </Disclosure>
             <nav className="flex items-stretch">
               <Suspense fallback={<PlainNavLinks locale={locale} labels={t.nav} variant="bar" />}>
@@ -105,14 +105,13 @@ function CategoryLinks({
   locale,
   categories,
   allLabel,
-  logisticsLabel,
 }: {
   locale: Locale;
   categories: Category[];
   allLabel: string;
-  logisticsLabel: string;
 }) {
-  const { shop, logistics } = splitBySection(categories);
+  // Only shop categories: the old "logistics" ones (cargo) are on MNN Forwarding's website now.
+  const { shop } = splitBySection(categories);
   const item = (c: Category) => (
     <li key={c.id}>
       <Link href={`/${locale}/products?category=${c.slug}`} className="block px-5 py-2 text-sm text-ink hover:bg-leaf-50 hover:text-leaf-700">
@@ -128,12 +127,6 @@ function CategoryLinks({
         </Link>
       </li>
       {shop.map(item)}
-      {logistics.length > 0 && (
-        <li>
-          <p className="mt-2 border-t border-line px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-muted">{logisticsLabel}</p>
-          <ul>{logistics.map(item)}</ul>
-        </li>
-      )}
     </ul>
   );
 }
@@ -161,7 +154,7 @@ function MobileMenu({
       </nav>
       <p className="mt-4 px-3 text-xs font-bold uppercase tracking-wider text-muted">{t.header.shopByCategories}</p>
       <div className="mt-1 -mx-2">
-        <CategoryLinks locale={locale} categories={categories} allLabel={t.header.allProducts} logisticsLabel={t.header.logistics} />
+        <CategoryLinks locale={locale} categories={categories} allLabel={t.header.allProducts} />
       </div>
       <a href={whatsappLink(t.msg.order)} className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-leaf-600 py-3 font-semibold text-white">
         <WhatsAppIcon /> {t.header.orderOn}

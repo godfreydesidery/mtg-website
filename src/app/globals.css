@@ -175,7 +175,33 @@ details[open]:not([data-closing]) > .dropdown-panel li {
   to { transform: translateY(0); }
 }
 
+/* "Sale" and "New" badges and the strip at the top of the home page: a light
+   sweeps across them and they pulse gently, to catch the eye. */
+.badge-flash {
+  position: relative;
+  overflow: hidden;
+  animation: badge-pulse 1.6s ease-in-out infinite;
+}
+.badge-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  translate: -120% 0;
+  animation: badge-shine 2.4s ease-in-out infinite;
+}
+@keyframes badge-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.08; }
+}
+@keyframes badge-shine {
+  0%, 40% { translate: -120% 0; }
+  80%, 100% { translate: 120% 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .badge-flash,
+  .badge-flash::after,
   .reveal,
   .wa-ping::before,
   details[open] > .dropdown-panel,

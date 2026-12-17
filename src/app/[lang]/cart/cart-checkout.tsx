@@ -28,12 +28,15 @@ export function CartCheckout({
   t,
   shopAddress,
   methods,
+  paymentNames,
 }: {
   locale: Locale;
   t: Text;
   shopAddress: string;
   /** Which payment methods MTG has filled in. If neither, both are offered and details are sent later. */
   methods: { lipa: boolean; bank: boolean };
+  /** The networks and the bank from /admin/settings, e.g. "Mixx by Yas" and "CRDB Bank", so customers see who they pay. */
+  paymentNames: { lipa: string; bank: string };
 }) {
   const c = t.cart;
   const hydrated = useHydrated();
@@ -120,6 +123,7 @@ export function CartCheckout({
         t={t.checkout}
         shopAddress={shopAddress}
         methods={methods}
+        paymentNames={paymentNames}
         lines={available}
         total={total}
         disabled={blocked || checking || available.length === 0}
@@ -133,6 +137,7 @@ function Checkout({
   t,
   shopAddress,
   methods,
+  paymentNames,
   lines,
   total,
   disabled,
@@ -141,6 +146,7 @@ function Checkout({
   t: Dictionary["checkout"];
   shopAddress: string;
   methods: { lipa: boolean; bank: boolean };
+  paymentNames: { lipa: string; bank: string };
   lines: CartLine[];
   total: number;
   disabled: boolean;
@@ -229,7 +235,10 @@ function Checkout({
           <label key={m} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-leaf-500 has-[:checked]:bg-leaf-50">
             <input type="radio" name="payment_method" value={m} defaultChecked={i === 0} className="mt-1 size-4 accent-leaf-600" />
             <span>
-              <span className="block font-semibold text-ink">{m === "lipa" ? t.lipa : t.bank}</span>
+              <span className="block font-semibold text-ink">
+                {m === "lipa" ? t.lipa : t.bank}
+                {paymentNames[m] && <span className="ml-2 rounded bg-leaf-50 px-1.5 py-0.5 text-xs font-bold text-leaf-700">{paymentNames[m]}</span>}
+              </span>
               <span className="text-sm text-muted">{m === "lipa" ? t.lipaText : t.bankText}</span>
             </span>
           </label>
