@@ -63,6 +63,14 @@ export const EMPTY_PAYMENT_SETTINGS: PaymentSettings = {
 export const hasLipa = (s: PaymentSettings) => Boolean(s.lipa_number.trim());
 export const hasBank = (s: PaymentSettings) => Boolean(s.bank_account_number.trim());
 
+/** WhatsApp number from what the customer typed: "0712 345 678" → "255712345678". */
+export function whatsappNumber(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) return `255${digits.slice(1)}`;
+  if (digits.length === 9) return `255${digits}`;
+  return digits;
+}
+
 /** "MTG-1001". */
 export const orderReference = (id: number) => `MTG-${id}`;
 

@@ -30,6 +30,7 @@ export default async function ContactPage() {
         <p className="mt-2 max-w-xl text-muted">{c.intro}</p>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+          <div className="grid gap-3">
           <ul className="grid gap-3">
             {items.map((item) => (
               <li key={item.label}>
@@ -43,6 +44,16 @@ export default async function ContactPage() {
               </li>
             ))}
           </ul>
+          <section aria-labelledby="company-title" className="rounded-2xl border border-line bg-white p-4">
+            <h2 id="company-title" className="text-xs font-bold uppercase tracking-wider text-muted">{c.company}</h2>
+            <p className="mt-1 font-bold text-ink">{site.legalName}</p>
+            <dl className="mt-1 space-y-0.5 text-sm text-ink">
+              <div><dt className="inline text-muted">{t.footer.regNo}: </dt><dd className="inline">{site.registrationNo}</dd></div>
+              <div><dt className="inline text-muted">{t.footer.registeredOffice}: </dt><dd className="inline">{site.registeredOffice}</dd></div>
+              <div><dt className="inline text-muted">{c.email}: </dt><dd className="inline">{site.email}</dd></div>
+            </dl>
+          </section>
+          </div>
           <iframe
             title={c.mapTitle}
             src={`https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&hl=${locale}&output=embed`}

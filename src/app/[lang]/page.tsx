@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "@/components/app-link";
 import type { ReactNode } from "react";
-import { getCategories, getProducts } from "@/lib/catalog";
+import { getCategories, getProducts, isOnSale, salePercent } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
 import { site, whatsappLink } from "@/lib/site";
@@ -16,6 +16,12 @@ export default async function HomePage() {
   const h = t.home;
   const withPhoto = products.filter((p) => p.images[0]);
   const featured = products.filter((p) => p.is_featured);
+  // On sale: biggest discount first. New arrivals: the products added lately (newest first),
+  // or simply the newest ones when nothing was added lately.
+  const onSale = products.filter(isOnSale).sort((a, b) => salePercent(b) - salePercent(a));
+  const recent = products.filter((p) => p.is_new);
+  const newArrivals = recent.length ? recent : products;
+  const bestDeal = onSale[0] ? salePercent(onSale[0]) : 0;
   const bySlug = (slug: string) => categories.find((c) => c.slug === slug);
   const photoIn = (c?: Category) => (c ? withPhoto.find((p) => p.category_id === c.id) : undefined);
 
@@ -33,6 +39,30 @@ export default async function HomePage() {
 
   return (
     <PageTransition>
+      {/* ---------- Flashing strip: sale and new arrivals ---------- */}
+      {(onSale.length > 0 || recent.length > 0) && (
+        <section className="border-b border-line bg-white">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 py-2.5 text-sm">
+            {onSale.length > 0 && (
+              <a href="#sale" className="group flex items-center gap-2.5 font-semibold text-ink">
+                <span className="badge-flash rounded bg-red-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+                  {h.hotSale} −{bestDeal}%
+                </span>
+                {h.hotSaleText(onSale.length)}
+                <span className="text-red-600 group-hover:underline">{h.hotCta} →</span>
+              </a>
+            )}
+            {recent.length > 0 && (
+              <a href="#new" className="group flex items-center gap-2.5 font-semibold text-ink">
+                <span className="badge-flash rounded bg-leaf-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">{h.hotNew}</span>
+                {h.hotNewText}
+                <span className="text-leaf-700 group-hover:underline">{h.hotCta} →</span>
+              </a>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ---------- Promo banners ---------- */}
       <section className="bg-leaf-600">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(230px,auto))] lg:gap-6 lg:py-8">
@@ -87,12 +117,26 @@ export default async function HomePage() {
               <h2 className="mt-1 text-2xl font-extrabold leading-tight">{h.tiles.cargo.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-leaf-100">{h.tiles.cargo.text}</p>
             </div>
-            <Link href={`/${locale}/cargo`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
+            <a href={`${site.cargoUrl}/${locale}`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
               <PlaneIcon className="size-4" /> {h.tiles.cargo.cta}
-            </Link>
+            </a>
           </div>
         </div>
       </section>
+
+      {/* ---------- On sale and new arrivals, first thing under the banners ---------- */}
+      {(onSale.length > 0 || products.length > 0) && (
+        <div className="pt-6 lg:pt-10">
+          {onSale.length > 0 && (
+            <Showcase id="sale" title={h.saleTitle} text={h.saleText} href={`/${locale}/products`} cta={h.seeAll}
+              products={onSale} categories={categories} locale={locale} t={t} tint="bg-red-50" />
+          )}
+          {products.length > 0 && (
+            <Showcase id="new" title={h.newTitle} text={h.newText} href={`/${locale}/products`} cta={h.seeAll}
+              products={newArrivals} categories={categories} locale={locale} t={t} tint="bg-leaf-50" />
+          )}
+        </div>
+      )}
 
       {/* ---------- Service points ---------- */}
       <section className="border-b border-line bg-white">
@@ -119,10 +163,6 @@ export default async function HomePage() {
         {featured.length > 0 && (
           <Showcase title={h.featuredTitle} text={h.featuredText} href={`/${locale}/products`} cta={h.seeAll}
             products={featured} categories={categories} locale={locale} t={t} tint="bg-navy-50" />
-        )}
-        {products.length > 0 && (
-          <Showcase title={h.newTitle} text={h.newText} href={`/${locale}/products`} cta={h.seeAll}
-            products={products} categories={categories} locale={locale} t={t} tint="bg-leaf-50" />
         )}
         {topCategories.map((c, i) => {
           const name = categoryName(c, locale);
@@ -220,6 +260,7 @@ function PromoTile({
 
 /** A section like "Our best sellers": photo panel, heading + text, then 6 products. */
 function Showcase({
+  id,
   title,
   text,
   href,
@@ -230,6 +271,7 @@ function Showcase({
   t,
   tint,
 }: {
+  id?: string;
   title: string;
   text: string;
   href: string;
@@ -243,7 +285,7 @@ function Showcase({
   const shown = products.slice(0, 6);
   const cover = shown.find((p) => p.images[0]);
   return (
-    <section className="mx-auto max-w-7xl px-4 py-4 lg:py-6">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-4 px-4 py-4 lg:py-6">
       <div className="grid bg-white ring-1 ring-line lg:grid-cols-[280px_270px_1fr] xl:grid-cols-[320px_290px_1fr]">
         <div className={`relative hidden min-h-96 lg:block ${tint}`}>
           {cover && <Image src={photoUrl(cover.images[0])} alt="" fill sizes="320px" className="object-contain p-10" />}

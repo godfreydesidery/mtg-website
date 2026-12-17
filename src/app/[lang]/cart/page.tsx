@@ -34,6 +34,7 @@ export default async function CartPage() {
           t={{ cart: t.cart, checkout: t.checkout }}
           shopAddress={t.address}
           methods={{ lipa: hasLipa(settings), bank: hasBank(settings) }}
+          paymentNames={{ lipa: settings.lipa_note.trim(), bank: settings.bank_name.trim() }}
         />
       </div>
     </PageTransition>

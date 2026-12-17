@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "@/components/app-link";
 import { formatPrice } from "@/lib/site";
-import { isOnSale } from "@/lib/catalog";
+import { isOnSale, salePercent } from "@/lib/catalog";
 import { photoUrl } from "@/lib/supabase/env";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
 import type { Category, Product } from "@/lib/types";
@@ -35,11 +35,18 @@ export function ProductCard({
           />
         )}
         {sale && (
-          <span className="absolute right-3 top-3 rounded bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">{t.sale}</span>
+          <span className="badge-flash absolute right-3 top-3 rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+            {t.sale} −{salePercent(product)}%
+          </span>
         )}
-        {!product.in_stock && (
-          <span className="absolute left-3 top-3 rounded bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">{t.product.outOfStock}</span>
-        )}
+        <span className="absolute left-3 top-3 flex flex-col items-start gap-1">
+          {product.is_new && (
+            <span className="badge-flash rounded bg-leaf-600 px-2 py-0.5 text-xs font-bold uppercase text-white">{t.newBadge}</span>
+          )}
+          {!product.in_stock && (
+            <span className="rounded bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">{t.product.outOfStock}</span>
+          )}
+        </span>
       </div>
       <div className="flex flex-1 flex-col px-4 pb-3 pt-2">
         {category && <p className="truncate text-[11px] uppercase tracking-wide text-muted">{category}</p>}

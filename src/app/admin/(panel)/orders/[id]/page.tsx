@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { whatsappNumber } from "@/lib/cargo";
+import { whatsappNumber } from "@/lib/shop";
 import { formatPrice, site } from "@/lib/site";
 import { ORDER_COLUMNS, orderReference, type ShopOrder } from "@/lib/shop";
 import { MailIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
