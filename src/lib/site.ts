@@ -15,7 +15,7 @@ export const site = {
   area: "Kijitonyama", // the written address is in each language's text (address in src/lib/i18n.ts)
   mapQuery: "Mpakani A, Kijitonyama, Dar es Salaam, Tanzania",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mtgsuppliers.com").replace(/\/$/, ""),
-  // Air and sea cargo is handled by MNN Forwarding on its own website.
+  // MNN Forwarding's website: only the admin menu links to it (cargo requests).
   cargoUrl: "https://mnnforwardingcargo.com",
 };
 

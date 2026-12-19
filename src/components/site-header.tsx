@@ -110,7 +110,7 @@ function CategoryLinks({
   categories: Category[];
   allLabel: string;
 }) {
-  // Only shop categories: the old "logistics" ones (cargo) are on MNN Forwarding's website now.
+  // Only shop categories: the old "logistics" ones (cargo) are not shown on the website.
   const { shop } = splitBySection(categories);
   const item = (c: Category) => (
     <li key={c.id}>

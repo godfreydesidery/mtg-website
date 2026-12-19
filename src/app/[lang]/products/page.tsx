@@ -3,11 +3,10 @@ import Link from "@/components/app-link";
 import { Suspense, ViewTransition } from "react";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
-import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
-import { PlaneIcon, ShipIcon } from "@/components/icons";
+import { categoryName } from "@/lib/i18n";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product-card";
 import { PageTransition } from "@/components/page-transition";
-import { site, whatsappLink } from "@/lib/site";
+import { whatsappLink } from "@/lib/site";
 import { splitBySection, type Category } from "@/lib/types";
 import { search } from "@/lib/search";
 
@@ -62,7 +61,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
   ]);
   const categorySlug = first(params.category);
   const query = first(params.q);
-  const category = categories.find((c) => c.slug === categorySlug);
+  // An old "logistics" (cargo) category link shows all products.
+  const category = categories.find((c) => c.slug === categorySlug && c.section !== "logistics");
   const catName = category ? categoryName(category, locale) : "";
 
   // Search matches either language, so "afya" and "health" both work, and forgives
@@ -116,8 +116,6 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
       </aside>
 
       <div className="min-w-0">
-        {category?.section === "logistics" && <CargoBanner slug={category.slug} locale={locale} t={t} />}
-
         <nav aria-label={l.categoriesLabel} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:hidden">
           <Link href={withQuery()} className={chip(!category)}>{l.all}</Link>
           {sections.shop.map((c) => (
@@ -155,25 +153,6 @@ async function Results({ searchParams }: { searchParams: PageProps<"/[lang]/prod
           </div>
         </ViewTransition>
       </div>
-    </div>
-  );
-}
-
-/**
- * Shown for an old "logistics" (cargo) category link: cargo is now on MNN Forwarding's
- * website, so this points there ("sea-cargo-…" to sea cargo, anything else to air cargo).
- */
-function CargoBanner({ slug, locale, t }: { slug: string; locale: Locale; t: Dictionary }) {
-  const sea = slug.includes("sea");
-  const Icon = sea ? ShipIcon : PlaneIcon;
-  return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-navy-700 p-4 text-white">
-      <p className="flex items-center gap-3 font-semibold">
-        <Icon className="size-6 shrink-0 text-leaf-500" /> {t.home.tiles.cargo.text}
-      </p>
-      <a href={`${site.cargoUrl}/${locale}/${sea ? "sea" : "air"}-cargo`} className="shrink-0 bg-leaf-600 px-4 py-2 text-sm font-bold hover:bg-leaf-700">
-        {t.home.tiles.cargo.cta}
-      </a>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { photoUrl } from "@/lib/supabase/env";
 import type { Category, Product } from "@/lib/types";
 import { ProductGrid } from "@/components/product-card";
 import { PageTransition } from "@/components/page-transition";
-import { ArrowRightIcon, PinIcon, PlaneIcon, StoreIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowRightIcon, PinIcon, StoreIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 
 export default async function HomePage() {
   const [{ locale, t }, categories, products] = await Promise.all([getI18n(), getCategories(), getProducts()]);
@@ -65,7 +65,7 @@ export default async function HomePage() {
 
       {/* ---------- Promo banners ---------- */}
       <section className="bg-leaf-600">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(230px,auto))] lg:gap-6 lg:py-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 md:grid-cols-3 md:grid-rows-[repeat(2,minmax(230px,auto))] lg:gap-6 lg:py-8">
           {/* Big tile */}
           <div className="relative col-span-2 overflow-hidden bg-navy-50 p-6 sm:p-10 md:row-span-2 md:flex md:items-center">
             <div className="relative z-10 md:max-w-[56%]">
@@ -106,21 +106,6 @@ export default async function HomePage() {
             photo={photoIn(baby)}
             dark
           />
-
-          {/* Air & sea cargo (tall) */}
-          <div className="col-span-2 flex flex-col items-center justify-between gap-6 bg-navy-700 p-6 text-center text-white md:col-span-1 md:col-start-4 md:row-span-2 md:row-start-1">
-            <div className="grid size-40 place-items-center rounded-full bg-white p-5 lg:size-44">
-              <Image src="/logo-mark.png" alt="" width={640} height={475} className="h-auto w-full" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-navy-100">{h.tiles.cargo.kicker}</p>
-              <h2 className="mt-1 text-2xl font-extrabold leading-tight">{h.tiles.cargo.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-leaf-100">{h.tiles.cargo.text}</p>
-            </div>
-            <a href={`${site.cargoUrl}/${locale}`} className="inline-flex items-center gap-2 bg-white/15 px-5 py-3 text-xs font-bold uppercase tracking-wide hover:bg-white/25">
-              <PlaneIcon className="size-4" /> {h.tiles.cargo.cta}
-            </a>
-          </div>
         </div>
       </section>
 
@@ -140,11 +125,11 @@ export default async function HomePage() {
 
       {/* ---------- Service points ---------- */}
       <section className="border-b border-line bg-white">
-        <ul className="reveal mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="reveal mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-3">
           {h.features.map(([title, text], i) => (
             <li key={title} className="flex items-start gap-4">
               <span className="shrink-0 text-leaf-600">
-                {[<WhatsAppIcon key="w" className="size-9" />, <TruckIcon key="t" className="size-9" />, <PlaneIcon key="p" className="size-9" />, <StoreIcon key="s" className="size-9" />][i]}
+                {[<WhatsAppIcon key="w" className="size-9" />, <TruckIcon key="t" className="size-9" />, <StoreIcon key="s" className="size-9" />][i]}
               </span>
               <span>
                 <span className="block font-semibold text-ink">{title}</span>

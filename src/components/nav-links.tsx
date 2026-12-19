@@ -3,17 +3,14 @@
 import Link from "@/components/app-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
-import { site } from "@/lib/site";
 
-type Labels = { home: string; products: string; cargo: string; contact: string };
+type Labels = { home: string; products: string; contact: string };
 type Variant = "bar" | "menu";
 
-function items(locale: Locale, labels: Labels): { href: string; label: string; external?: boolean }[] {
+function items(locale: Locale, labels: Labels): { href: string; label: string }[] {
   return [
     { href: `/${locale}`, label: labels.home },
     { href: `/${locale}/products`, label: labels.products },
-    // Air and sea cargo is on MNN Forwarding's website.
-    { href: `${site.cargoUrl}/${locale}`, label: labels.cargo, external: true },
     { href: `/${locale}/contact`, label: labels.contact },
   ];
 }
@@ -36,21 +33,16 @@ const styles: Record<Variant, { base: string; active: string; idle: string }> = 
 /** Plain links, shown for the split second before the current page is known. */
 export function PlainNavLinks({ locale, labels, variant }: { locale: Locale; labels: Labels; variant: Variant }) {
   const s = styles[variant];
-  return items(locale, labels).map(({ href, label, external }) =>
-    external ? (
-      <a key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</a>
-    ) : (
-      <Link key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</Link>
-    ),
-  );
+  return items(locale, labels).map(({ href, label }) => (
+    <Link key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</Link>
+  ));
 }
 
 /** Highlights the page you're on. Must sit inside <Suspense> (it reads the URL). */
 export function NavLinks({ locale, labels, variant }: { locale: Locale; labels: Labels; variant: Variant }) {
   const pathname = usePathname();
   const s = styles[variant];
-  return items(locale, labels).map(({ href, label, external }) => {
-    if (external) return <a key={href} href={href} className={`${s.base} ${s.idle}`}>{label}</a>;
+  return items(locale, labels).map(({ href, label }) => {
     const active = href === `/${locale}` ? pathname === href : pathname.startsWith(href);
     return (
       <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${s.base} ${active ? s.active : s.idle}`}>

@@ -16,7 +16,7 @@ const en = {
   address: "Mpakani A, Kijitonyama, Dar es Salaam",
   breadcrumb: "Breadcrumb",
   language: "Language",
-  nav: { home: "Home", products: "Products", cargo: "Cargo", contact: "Contact" },
+  nav: { home: "Home", products: "Products", contact: "Contact" },
   siteDescription:
     "Health supplements, personal care, baby and household products in Dar es Salaam. Browse our products and order on WhatsApp.",
   logoLabel: "MTG General Store and Logistics, home",
@@ -60,17 +60,10 @@ const en = {
     tiles: {
       immunity: { kicker: "Health & wellness", title: "Boost your immunity" },
       baby: { kicker: "For mother & baby", title: "Baby and nursery essentials" },
-      cargo: {
-        kicker: "Cargo from the UK",
-        title: "MNN Forwarding",
-        text: "Sending goods from the UK to Tanzania? Our cargo partner flies every week and ships pallets and containers.",
-        cta: "Air & sea cargo",
-      },
     },
     features: [
       ["Order on WhatsApp", "Tap the button on any product and we reply quickly."],
       ["Delivery available", "Ask us about delivery to your area."],
-      ["Cargo from the UK", "Air and sea cargo to Tanzania with MNN Forwarding."],
       ["Visit our shop", "Mpakani A, Kijitonyama, Dar es Salaam."],
     ],
     featuredTitle: "Our best sellers",
@@ -139,7 +132,6 @@ const en = {
     allProducts: "All products",
     contact: "Contact & location",
     note: "Prices are in Tanzanian shillings and can change. Delivery is charged separately.",
-    cargo: "Air & sea cargo (MNN Forwarding)",
     regNo: "Company registration no.",
     registeredOffice: "Registered office",
   },
@@ -307,7 +299,7 @@ const sw: Dictionary = {
   address: "Mtaa wa Mpakani A, Kijitonyama, Dar es Salaam",
   breadcrumb: "Ulipo",
   language: "Lugha",
-  nav: { home: "Mwanzo", products: "Bidhaa", cargo: "Mizigo", contact: "Wasiliana" },
+  nav: { home: "Mwanzo", products: "Bidhaa", contact: "Wasiliana" },
   siteDescription:
     "Virutubisho vya afya, bidhaa za usafi binafsi, za watoto na za nyumbani jijini Dar es Salaam. Angalia bidhaa zetu na uagize kwa WhatsApp.",
   logoLabel: "MTG General Store and Logistics, mwanzo",
@@ -351,17 +343,10 @@ const sw: Dictionary = {
     tiles: {
       immunity: { kicker: "Afya na ustawi", title: "Imarisha kinga ya mwili" },
       baby: { kicker: "Kwa mama na mtoto", title: "Mahitaji ya mtoto mchanga" },
-      cargo: {
-        kicker: "Mizigo kutoka Uingereza",
-        title: "MNN Forwarding",
-        text: "Unatuma mizigo kutoka Uingereza kwenda Tanzania? Mshirika wetu wa mizigo ana ndege kila wiki na husafirisha paleti na makontena kwa meli.",
-        cta: "Mizigo kwa ndege na meli",
-      },
     },
     features: [
       ["Agiza kwa WhatsApp", "Bonyeza kitufe kwenye bidhaa yoyote, tunajibu haraka."],
       ["Usafirishaji upo", "Tuulize kuhusu kufikishiwa bidhaa eneo lako."],
-      ["Mizigo kutoka Uingereza", "Mizigo kwa ndege na meli kwenda Tanzania na MNN Forwarding."],
       ["Tembelea duka letu", "Mtaa wa Mpakani A, Kijitonyama, Dar es Salaam."],
     ],
     featuredTitle: "Bidhaa zinazopendwa",
@@ -429,7 +414,6 @@ const sw: Dictionary = {
     allProducts: "Bidhaa zote",
     contact: "Mawasiliano na mahali",
     note: "Bei ziko kwa shilingi za Kitanzania na zinaweza kubadilika. Gharama ya usafirishaji hulipwa kando.",
-    cargo: "Mizigo kwa ndege na meli (MNN Forwarding)",
     regNo: "Namba ya usajili wa kampuni",
     registeredOffice: "Ofisi iliyosajiliwa",
   },

@@ -2,7 +2,7 @@
 
 An online shop and catalogue for MTG (MNN's **Mkulima Shop**). Customers browse products with photos and prices, then check out with a cart and pay by Lipa Number (e.g. Yas) or bank (e.g. CRDB), or order on WhatsApp. The owner runs everything from a phone at `/admin`.
 
-Air and sea cargo is no longer on this website: it is on MNN Forwarding's website, [mnnforwardingcargo.com](https://mnnforwardingcargo.com). The menu's **Cargo** link, the home page's cargo tile and every old cargo address (`/en/cargo`, `/en/air-cargo/…`, `/en/sea-cargo/…`) lead there.
+Air and sea cargo is no longer on this website: it is on MNN Forwarding's website, [mnnforwardingcargo.com](https://mnnforwardingcargo.com). The shop's pages no longer mention or link to it, but every old cargo address (`/en/cargo`, `/en/air-cargo/…`, `/en/sea-cargo/…`) still leads there, so old links and ads keep working.
 
 - **Website:** Next.js 16, hosted on Vercel
 - **Database, photos, login:** Supabase (free plan is enough to start)
@@ -22,7 +22,7 @@ Air and sea cargo is no longer on this website: it is on MNN Forwarding's websit
 | `/admin/categories` | Add, rename, delete categories |
 | `/admin/orders` | Shop orders: “To do”, “Payment to check”, Delivered, Cancelled; search by order number, name, phone, email or transaction ID. Each order shows the customer’s transaction ID, items, delivery, contact buttons, a status (Awaiting payment, Payment to check, Paid, Delivered, Cancelled) and private notes |
 | `/admin/settings` | Payment details shown at checkout and in order emails: Lipa Number (number, registered name, networks) and bank account |
-| Cargo ↗ (menu) | Opens MNN Forwarding's admin panel, where the cargo requests are now (the same login works there) |
+| Cargo ↗ (admin menu) | Opens MNN Forwarding's admin panel, where the cargo requests are now (the same login works there) |
 
 Leaving the price empty shows "Call for price". Filling in an **old price** higher than the price shows it crossed out with a flashing **Sale! −N%** badge, and puts the product in **On sale now**. A product added in the last 30 days gets a flashing **New** badge (`NEW_PRODUCT_DAYS` in [src/lib/catalog.ts](src/lib/catalog.ts)).
 
