@@ -1,8 +1,8 @@
 # MTG General Store and Logistics: website
 
-An online shop and catalogue for MTG (MNN's **Mkulima Shop**). Customers browse products with photos and prices, then check out with a cart and pay by Lipa Number (e.g. Yas) or bank (e.g. CRDB), or order on WhatsApp. The owner runs everything from a phone at `/admin`.
+An online shop and catalogue for MTG. Customers browse products with photos and prices, then check out with a cart and pay by Lipa Number (e.g. Yas) or bank (e.g. CRDB), or order on WhatsApp. The owner runs everything from a phone at `/admin`.
 
-Air and sea cargo is no longer on this website: it is on MNN Forwarding's website, [mnnforwardingcargo.com](https://mnnforwardingcargo.com). The shop's pages no longer mention or link to it, but every old cargo address (`/en/cargo`, `/en/air-cargo/…`, `/en/sea-cargo/…`) still leads there, so old links and ads keep working.
+There is no cargo on this website. The old cargo addresses (`/en/cargo`, `/en/air-cargo/…`, `/en/sea-cargo/…`) open the shop's home page, so old links don't break. MTG and MNN Forwarding are separate businesses: neither website mentions or links to the other.
 
 - **Website:** Next.js 16, hosted on Vercel
 - **Database, photos, login:** Supabase (free plan is enough to start)
@@ -22,7 +22,6 @@ Air and sea cargo is no longer on this website: it is on MNN Forwarding's websit
 | `/admin/categories` | Add, rename, delete categories |
 | `/admin/orders` | Shop orders: “To do”, “Payment to check”, Delivered, Cancelled; search by order number, name, phone, email or transaction ID. Each order shows the customer’s transaction ID, items, delivery, contact buttons, a status (Awaiting payment, Payment to check, Paid, Delivered, Cancelled) and private notes |
 | `/admin/settings` | Payment details shown at checkout and in order emails: Lipa Number (number, registered name, networks) and bank account |
-| Cargo ↗ (admin menu) | Opens MNN Forwarding's admin panel, where the cargo requests are now (the same login works there) |
 
 Leaving the price empty shows "Call for price". Filling in an **old price** higher than the price shows it crossed out with a flashing **Sale! −N%** badge, and puts the product in **On sale now**. A product added in the last 30 days gets a flashing **New** badge (`NEW_PRODUCT_DAYS` in [src/lib/catalog.ts](src/lib/catalog.ts)).
 
@@ -100,5 +99,5 @@ Until `RESEND_API_KEY` is set, nothing is sent and the forms still work. Before 
 - **Backups:** the free plan has no automatic backups. Export the `products` and `shop_orders` tables (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
 - **Shop orders and payment:** payment is manual. The customer pays by Lipa Number or bank using the details in `/admin/settings`, then types the transaction ID on their order page. MTG checks it against its statement and sets the order to **Paid** in `/admin/orders`. The menu shows how many payments are waiting to be checked. Orders are priced by the database from the products table, so prices changed in the browser have no effect. Hidden, out-of-stock and “Call for price” products can’t be ordered. Delivery is agreed and paid separately. The order total covers the items only. An order’s page is only reachable through its secret link, and the database accepts at most 5 orders per phone or email in 10 minutes. **Fill in `/admin/settings` before going live.** Until then, customers are told the payment details will follow.
 - **Photo space:** photos are about 150–300 KB each after shrinking, so the free 1 GB holds roughly 4,000 or more.
-- **Cargo requests:** the `cargo_requests` table and the `cargo-photos` bucket are still in the database, but MNN Forwarding's website now manages them (the `supabase/schema.sql` in its own repository). This repo's schema no longer touches them, so running it again can't undo MNN's changes.
+- **Shared database:** MNN Forwarding's website uses the same Supabase project, with its own tables (`cargo_requests` and the ones starting with `mnn_`) and buckets (`cargo-photos`, `mnn-product-photos`). This repo's schema leaves them alone. The `admins` table is shared, so an admin of one website can also log in to the other.
 - **Updating an existing database:** after pulling changes that touch [supabase/schema.sql](supabase/schema.sql), run the whole file again in the SQL Editor. It only adds what is missing.
