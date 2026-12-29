@@ -6,7 +6,7 @@ import { fieldLabel, input, primaryButton } from "@/components/form-ui";
 import type { Dictionary } from "@/lib/i18n";
 import { submitPaymentReference } from "../actions";
 
-/** Small "Copy" button next to a Lipa Number, account number or order number. */
+/** Small "Copy" button next to an account number or order number. */
 export function CopyButton({ value, labels }: { value: string; labels: { copy: string; copied: string } }) {
   const [copied, setCopied] = useState(false);
   return (

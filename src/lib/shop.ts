@@ -4,6 +4,7 @@
 
 export type OrderStatus = "awaiting_payment" | "payment_submitted" | "paid" | "delivered" | "cancelled";
 export type Delivery = "pickup" | "delivery";
+/** New orders are always "bank". "lipa" (Lipa Number) is only on orders from before it was removed. */
 export type PaymentMethod = "lipa" | "bank";
 
 export const ORDER_STATUSES: { value: OrderStatus; label: string }[] = [
@@ -41,9 +42,6 @@ export const ORDER_COLUMNS =
   "id, token, status, name, phone, email, locale, delivery, address, notes, payment_method, payment_reference, items, total, admin_notes, paid_at, created_at";
 
 export type PaymentSettings = {
-  lipa_number: string;
-  lipa_name: string;
-  lipa_note: string;
   bank_name: string;
   bank_account_name: string;
   bank_account_number: string;
@@ -51,16 +49,12 @@ export type PaymentSettings = {
 };
 
 export const EMPTY_PAYMENT_SETTINGS: PaymentSettings = {
-  lipa_number: "",
-  lipa_name: "",
-  lipa_note: "",
   bank_name: "",
   bank_account_name: "",
   bank_account_number: "",
   bank_branch: "",
 };
 
-export const hasLipa = (s: PaymentSettings) => Boolean(s.lipa_number.trim());
 export const hasBank = (s: PaymentSettings) => Boolean(s.bank_account_number.trim());
 
 /** WhatsApp number from what the customer typed: "0712 345 678" → "255712345678". */
@@ -101,7 +95,6 @@ export type CheckoutData = {
   delivery: Delivery;
   address: string;
   notes: string;
-  paymentMethod: PaymentMethod;
   items: { product_id: string; qty: number }[];
 };
 
@@ -116,7 +109,6 @@ export function checkCheckout(formData: FormData): { data: CheckoutData } | { er
   const delivery: Delivery = formData.get("delivery") === "delivery" ? "delivery" : "pickup";
   const address = delivery === "delivery" ? text(formData.get("address"), 500) : "";
   const notes = String(formData.get("notes") ?? "").trim();
-  const paymentMethod: PaymentMethod = formData.get("payment_method") === "bank" ? "bank" : "lipa";
 
   if (name.length < 2) return { error: "name" };
   if (!/^\+?[\d\s()-]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) return { error: "phone" };
@@ -141,6 +133,6 @@ export function checkCheckout(formData: FormData): { data: CheckoutData } | { er
   }
 
   return {
-    data: { name, phone, email, locale: formData.get("locale") === "sw" ? "sw" : "en", delivery, address, notes, paymentMethod, items },
+    data: { name, phone, email, locale: formData.get("locale") === "sw" ? "sw" : "en", delivery, address, notes, items },
   };
 }
