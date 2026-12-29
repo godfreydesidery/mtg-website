@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "@/components/app-link";
@@ -27,16 +27,13 @@ export function CartCheckout({
   locale,
   t,
   shopAddress,
-  methods,
-  paymentNames,
+  bankName,
 }: {
   locale: Locale;
   t: Text;
   shopAddress: string;
-  /** Which payment methods MTG has filled in. If neither, both are offered and details are sent later. */
-  methods: { lipa: boolean; bank: boolean };
-  /** The networks and the bank from /admin/settings, e.g. "Mixx by Yas" and "CRDB Bank", so customers see who they pay. */
-  paymentNames: { lipa: string; bank: string };
+  /** The bank from /admin/settings, e.g. "CRDB Bank", so customers see who they pay. */
+  bankName: string;
 }) {
   const c = t.cart;
   const hydrated = useHydrated();
@@ -122,8 +119,7 @@ export function CartCheckout({
         locale={locale}
         t={t.checkout}
         shopAddress={shopAddress}
-        methods={methods}
-        paymentNames={paymentNames}
+        bankName={bankName}
         lines={available}
         total={total}
         disabled={blocked || checking || available.length === 0}
@@ -136,8 +132,7 @@ function Checkout({
   locale,
   t,
   shopAddress,
-  methods,
-  paymentNames,
+  bankName,
   lines,
   total,
   disabled,
@@ -145,8 +140,7 @@ function Checkout({
   locale: Locale;
   t: Dictionary["checkout"];
   shopAddress: string;
-  methods: { lipa: boolean; bank: boolean };
-  paymentNames: { lipa: string; bank: string };
+  bankName: string;
   lines: CartLine[];
   total: number;
   disabled: boolean;
@@ -156,12 +150,6 @@ function Checkout({
   const [delivery, setDelivery] = useState<"pickup" | "delivery">("pickup");
   const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
-
-  // Offer only the methods MTG has filled in; if none yet, offer both (details follow by email).
-  const offered = useMemo(() => {
-    const list = (["lipa", "bank"] as const).filter((m) => methods[m]);
-    return list.length ? list : (["lipa", "bank"] as const);
-  }, [methods]);
 
   useEffect(() => {
     if (state?.ok) {
@@ -231,18 +219,13 @@ function Checkout({
 
       <fieldset className="space-y-2">
         <legend className="mb-2 font-semibold text-ink">{t.paymentTitle}</legend>
-        {offered.map((m, i) => (
-          <label key={m} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-leaf-500 has-[:checked]:bg-leaf-50">
-            <input type="radio" name="payment_method" value={m} defaultChecked={i === 0} className="mt-1 size-4 accent-leaf-600" />
-            <span>
-              <span className="block font-semibold text-ink">
-                {m === "lipa" ? t.lipa : t.bank}
-                {paymentNames[m] && <span className="ml-2 rounded bg-leaf-50 px-1.5 py-0.5 text-xs font-bold text-leaf-700">{paymentNames[m]}</span>}
-              </span>
-              <span className="text-sm text-muted">{m === "lipa" ? t.lipaText : t.bankText}</span>
-            </span>
-          </label>
-        ))}
+        <div className="rounded-xl border border-line p-3">
+          <p className="font-semibold text-ink">
+            {t.bank}
+            {bankName && <span className="ml-2 rounded bg-leaf-50 px-1.5 py-0.5 text-xs font-bold text-leaf-700">{bankName}</span>}
+          </p>
+          <p className="text-sm text-muted">{t.bankText}</p>
+        </div>
         <p className={hint}>{t.payNote}</p>
       </fieldset>
 

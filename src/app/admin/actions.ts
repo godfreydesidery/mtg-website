@@ -7,7 +7,6 @@ import { requireAdmin } from "@/lib/admin";
 import { createSessionClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, PHOTO_BUCKET } from "@/lib/supabase/env";
 import { slugify } from "@/lib/slug";
-import type { CategorySection } from "@/lib/types";
 import { ORDER_COLUMNS, ORDER_STATUSES, orderReference, type OrderStatus, type ShopOrder } from "@/lib/shop";
 import { paymentConfirmedCustomer } from "@/lib/shop-emails";
 import { emailSettings, sendEmail } from "@/lib/email";
@@ -49,6 +48,40 @@ function loginErrorMessage(code: string | undefined, message: string) {
     default:
       return `Login failed: ${message}`;
   }
+}
+
+const MIN_PASSWORD = 8;
+
+/** The logged-in admin changes their own password. The current one is asked for, so an unlocked phone isn't enough. */
+export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, email } = await requireAdmin();
+  const current = String(formData.get("current_password") ?? "");
+  const next = String(formData.get("new_password") ?? "");
+  if (!current) return { error: "Enter your current password." };
+  if (next.length < MIN_PASSWORD) return { error: `The new password must have at least ${MIN_PASSWORD} characters.` };
+  if (next !== String(formData.get("confirm_password") ?? "")) return { error: "The two new passwords are not the same." };
+  if (next === current) return { error: "Choose a new password that is different from the current one." };
+
+  // Logging in again checks the current password, and gives the fresh session
+  // Supabase wants when "Secure password change" is on.
+  const { error: loginError } = await supabase.auth.signInWithPassword({ email, password: current });
+  if (loginError) {
+    return { error: loginError.code === "invalid_credentials" ? "The current password is wrong." : loginErrorMessage(loginError.code, loginError.message) };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: next, current_password: current });
+  if (error) {
+    console.error(`Password change failed: [${error.code ?? error.status}] ${error.message}`);
+    return { error: error.code === "weak_password" ? `Choose a stronger password. ${error.message}` : `Could not change the password: ${error.message}` };
+  }
+
+  // Anyone logged in elsewhere with the old password has to log in again.
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+  if (signOutError) {
+    console.error(`Could not log out other devices: ${signOutError.message}`);
+    return { ok: "Password changed, but your other devices could not be logged out." };
+  }
+  return { ok: "Password changed. Use the new one next time you log in." };
 }
 
 export async function signOut() {
@@ -139,34 +172,29 @@ export async function addCategory(_prev: FormState, formData: FormData): Promise
   const { supabase } = await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
   const name_sw = String(formData.get("name_sw") ?? "").trim() || null;
-  const section = toSection(formData.get("section"));
   const slug = slugify(name);
   if (!slug) return { error: "Enter the English category name." };
 
-  const { error } = await supabase.from("categories").insert({ name, name_sw, slug, section });
+  const { error } = await supabase.from("categories").insert({ name, name_sw, slug });
   if (error) return { error: error.code === "23505" ? "That category already exists." : error.message };
   updateTag("categories");
   refresh();
   return { ok: `Added "${name}".` };
 }
 
-export async function renameCategory(id: number, name: string, nameSw: string, section: CategorySection): Promise<FormState> {
+export async function renameCategory(id: number, name: string, nameSw: string): Promise<FormState> {
   const { supabase } = await requireAdmin();
   const clean = name.trim();
   if (!clean) return { error: "The English name cannot be empty." };
   // The web address (slug) stays the same so shared links keep working.
   const { error } = await supabase
     .from("categories")
-    .update({ name: clean, name_sw: nameSw.trim() || null, section: toSection(section) })
+    .update({ name: clean, name_sw: nameSw.trim() || null })
     .eq("id", id);
   if (error) return { error: error.code === "23505" ? "That name is already used." : error.message };
   updateTag("categories");
   refresh();
   return { ok: "Renamed." };
-}
-
-function toSection(value: unknown): CategorySection {
-  return value === "logistics" ? "logistics" : "shop";
 }
 
 export async function deleteCategory(id: number) {
@@ -213,7 +241,7 @@ export async function deleteOrder(id: number) {
   redirect("/admin/orders?deleted=1");
 }
 
-const SETTING_FIELDS = ["lipa_number", "lipa_name", "lipa_note", "bank_name", "bank_account_name", "bank_account_number", "bank_branch"] as const;
+const SETTING_FIELDS = ["bank_name", "bank_account_name", "bank_account_number", "bank_branch"] as const;
 
 export async function savePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();

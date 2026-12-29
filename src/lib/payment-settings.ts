@@ -4,7 +4,7 @@ import { createPublicClient } from "./supabase/public";
 import { isSupabaseConfigured } from "./supabase/env";
 import { EMPTY_PAYMENT_SETTINGS, type PaymentSettings } from "./shop";
 
-/** Lipa Number and bank details from /admin/settings. Cached; refreshed the moment the admin saves. */
+/** Bank details from /admin/settings. Cached; refreshed the moment the admin saves. */
 export async function getPaymentSettings(): Promise<PaymentSettings> {
   "use cache";
   cacheTag("payment-settings");
@@ -14,7 +14,7 @@ export async function getPaymentSettings(): Promise<PaymentSettings> {
   }
   const { data, error } = await createPublicClient()
     .from("payment_settings")
-    .select("lipa_number, lipa_name, lipa_note, bank_name, bank_account_name, bank_account_number, bank_branch")
+    .select("bank_name, bank_account_name, bank_account_number, bank_branch")
     .eq("id", 1)
     .maybeSingle();
   if (error || !data) {
