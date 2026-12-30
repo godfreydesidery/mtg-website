@@ -152,7 +152,183 @@ create policy "admins delete product photos" on storage.objects
 -- cargo-photos bucket) moved to MNN Forwarding's website, which shares this
 -- database. Its own supabase/schema.sql creates and updates them; this file
 -- leaves them alone, so running it again can't undo MNN's changes.
+-- MTG's own air cargo requests are separate: everything below starts with mtg.
 -- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- MTG air cargo requests: the website's Air Cargo Order and Air Cargo Freight
+-- forms. Customers never touch the table: the website calls
+-- submit_mtg_cargo_request(), which checks the data and saves it. Only admins
+-- can read, update or delete requests (in /admin/requests).
+-- ---------------------------------------------------------------------------
+create table if not exists public.mtg_cargo_requests (
+  id bigint generated always as identity (start with 1001) primary key,   -- shown as MTG-AO-1001 (order) or MTG-AF-1001 (freight)
+  kind text not null check (kind in ('order', 'freight')),                -- 'order' = buy and bring for me, 'freight' = ship my goods
+  status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'cancelled')),
+  name text not null,
+  phone text not null,
+  email text not null,
+  locale text not null default 'en',                                      -- language the customer used: 'en' or 'sw'
+  from_place text,                                                        -- freight only
+  to_place text,                                                          -- freight only
+  items jsonb not null,                                                   -- order: name, qty, link, photos; freight: description, pieces, length, width, height (cm), weight (kg per piece)
+  photos text[] not null default '{}',                                    -- every photo path in items, in the mtg-cargo-photos bucket
+  notes text not null default '',
+  admin_notes text not null default '',                                   -- MTG's own notes, never shown to the customer
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists mtg_cargo_requests_created_idx on public.mtg_cargo_requests (created_at desc);
+create index if not exists mtg_cargo_requests_status_idx on public.mtg_cargo_requests (status);
+
+drop trigger if exists mtg_cargo_requests_touch on public.mtg_cargo_requests;
+create trigger mtg_cargo_requests_touch before update on public.mtg_cargo_requests
+  for each row execute function public.touch_updated_at();
+
+alter table public.mtg_cargo_requests enable row level security;
+
+drop policy if exists "admins read mtg cargo requests" on public.mtg_cargo_requests;
+create policy "admins read mtg cargo requests" on public.mtg_cargo_requests
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists "admins update mtg cargo requests" on public.mtg_cargo_requests;
+create policy "admins update mtg cargo requests" on public.mtg_cargo_requests
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete mtg cargo requests" on public.mtg_cargo_requests;
+create policy "admins delete mtg cargo requests" on public.mtg_cargo_requests
+  for delete to authenticated using (public.is_admin());
+
+grant select, update, delete on public.mtg_cargo_requests to authenticated;
+
+-- The one way in for customers. The website checks the form first; this checks
+-- everything again (anyone can call it with the public key) and returns the request number.
+create or replace function public.submit_mtg_cargo_request(
+  p_kind text,
+  p_name text,
+  p_phone text,
+  p_email text,
+  p_locale text,
+  p_from text,
+  p_to text,
+  p_items jsonb,
+  p_notes text
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  item jsonb;
+  field text;
+  photo_paths text[] := '{}';
+  new_id bigint;
+begin
+  if p_kind is null or p_kind not in ('order', 'freight') then raise exception 'invalid kind'; end if;
+  if char_length(coalesce(trim(p_name), '')) not between 2 and 120 then raise exception 'invalid name'; end if;
+  if char_length(coalesce(trim(p_phone), '')) not between 7 and 30 then raise exception 'invalid phone'; end if;
+  if char_length(coalesce(p_email, '')) > 200 or coalesce(p_email, '') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'invalid email';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 2000 then raise exception 'invalid notes'; end if;
+  if p_kind = 'freight' and (
+       char_length(coalesce(trim(p_from), '')) not between 2 and 120
+    or char_length(coalesce(trim(p_to), '')) not between 2 and 120) then
+    raise exception 'invalid route';
+  end if;
+
+  if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'invalid items'; end if;
+  if jsonb_array_length(p_items) not between 1 and 30 or char_length(p_items::text) > 100000 then
+    raise exception 'invalid items';
+  end if;
+
+  for item in select value from jsonb_array_elements(p_items) loop
+    if jsonb_typeof(item) <> 'object' then raise exception 'invalid items'; end if;
+
+    -- What it is, and how many (a whole number).
+    field := case when p_kind = 'order' then 'name' else 'description' end;
+    if jsonb_typeof(item -> field) is distinct from 'string' or char_length(trim(item ->> field)) not between 1 and 200 then
+      raise exception 'invalid items';
+    end if;
+    field := case when p_kind = 'order' then 'qty' else 'pieces' end;
+    if jsonb_typeof(item -> field) is distinct from 'number' then raise exception 'invalid items'; end if;
+    if (item ->> field)::numeric not between 1 and 100000 or (item ->> field)::numeric <> floor((item ->> field)::numeric) then
+      raise exception 'invalid items';
+    end if;
+
+    if p_kind = 'order' then
+      -- The link is optional, but must be a web address: admins click it.
+      if jsonb_typeof(item -> 'link') is distinct from 'string' or char_length(item ->> 'link') > 500
+         or (item ->> 'link' <> '' and item ->> 'link' !~* '^https?://\S+$') then
+        raise exception 'invalid items';
+      end if;
+      if jsonb_typeof(item -> 'photos') is distinct from 'array' then raise exception 'invalid photos'; end if;
+      if jsonb_array_length(item -> 'photos') > 3
+         or exists (select 1 from jsonb_array_elements(item -> 'photos') as p
+                    where jsonb_typeof(p) <> 'string' or p #>> '{}' !~ '^incoming/[0-9a-f-]{36}\.jpg$') then
+        raise exception 'invalid photos';
+      end if;
+      photo_paths := photo_paths || array(select jsonb_array_elements_text(item -> 'photos'));
+    else
+      foreach field in array array['length', 'width', 'height', 'weight'] loop
+        if jsonb_typeof(item -> field) is distinct from 'number' then raise exception 'invalid items'; end if;
+        if (item ->> field)::numeric <= 0
+           or (item ->> field)::numeric > (case when field = 'weight' then 10000 else 1000 end) then
+          raise exception 'invalid items';
+        end if;
+      end loop;
+    end if;
+  end loop;
+
+  -- A simple brake on floods: at most 5 requests per phone or email in 10 minutes.
+  if (select count(*) from public.mtg_cargo_requests
+      where created_at > now() - interval '10 minutes'
+        and (phone = trim(p_phone) or lower(email) = lower(trim(p_email)))) >= 5 then
+    raise exception 'too many requests';
+  end if;
+
+  insert into public.mtg_cargo_requests (kind, name, phone, email, locale, from_place, to_place, items, photos, notes)
+  values (
+    p_kind,
+    trim(p_name),
+    trim(p_phone),
+    lower(trim(p_email)),
+    case when p_locale = 'sw' then 'sw' else 'en' end,
+    case when p_kind = 'freight' then trim(p_from) end,
+    case when p_kind = 'freight' then trim(p_to) end,
+    p_items,
+    photo_paths,
+    coalesce(trim(p_notes), '')
+  )
+  returning id into new_id;
+
+  return new_id;
+end;
+$$;
+
+revoke execute on function public.submit_mtg_cargo_request(text, text, text, text, text, text, text, jsonb, text) from public;
+grant execute on function public.submit_mtg_cargo_request(text, text, text, text, text, text, text, jsonb, text) to anon, authenticated;
+
+-- Photos customers attach to an Air Cargo Order (e.g. a screenshot of the product).
+-- Private bucket: anyone can upload into incoming/, only admins can view or delete.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('mtg-cargo-photos', 'mtg-cargo-photos', false, 5242880, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "anyone uploads mtg cargo photos" on storage.objects;
+create policy "anyone uploads mtg cargo photos" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'mtg-cargo-photos' and name ~ '^incoming/[0-9a-f-]{36}\.jpg$');
+
+drop policy if exists "admins read mtg cargo photos" on storage.objects;
+create policy "admins read mtg cargo photos" on storage.objects
+  for select to authenticated using (bucket_id = 'mtg-cargo-photos' and public.is_admin());
+
+drop policy if exists "admins delete mtg cargo photos" on storage.objects;
+create policy "admins delete mtg cargo photos" on storage.objects
+  for delete to authenticated using (bucket_id = 'mtg-cargo-photos' and public.is_admin());
 
 -- ---------------------------------------------------------------------------
 -- Payment details shown at checkout (Lipa Number and bank). One row, edited

@@ -8,9 +8,12 @@ const nextConfig: NextConfig = {
     // so unknown addresses get one shared 404 page (src/app/global-not-found.tsx).
     globalNotFound: true,
   },
-  // This website has no cargo pages any more: their old addresses open the shop.
+  // Old addresses: the earlier cargo page opens Air Cargo. There is no sea cargo, so its pages open the shop.
   async redirects() {
-    return [{ source: "/:lang(en|sw)/:page(cargo|air-cargo|sea-cargo)/:form*", destination: "/:lang", permanent: false }];
+    return [
+      { source: "/:lang(en|sw)/cargo", destination: "/:lang/air-cargo", permanent: false },
+      { source: "/:lang(en|sw)/sea-cargo/:form*", destination: "/:lang", permanent: false },
+    ];
   },
   images: {
     // Photos are already shrunk to ~1200px in the browser before upload,

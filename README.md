@@ -1,8 +1,8 @@
 # MTG General Store and Logistics: website
 
-An online shop and catalogue for MTG. Customers browse products with photos and prices, then check out with a cart and pay by bank (e.g. CRDB), or order on WhatsApp. The owner runs everything from a phone at `/admin`.
+An online shop and catalogue for MTG. Customers browse products with photos and prices, then check out with a cart and pay by bank (e.g. CRDB), or order on WhatsApp. MTG Logistics customers send air cargo requests. The owner runs everything from a phone at `/admin`.
 
-There is no cargo on this website. The old cargo addresses (`/en/cargo`, `/en/air-cargo/…`, `/en/sea-cargo/…`) open the shop's home page, so old links don't break. MTG and MNN Forwarding are separate businesses: neither website mentions or links to the other.
+Cargo is by air only. The old `/en/cargo` address opens Air Cargo, and the old `/en/sea-cargo/…` addresses open the shop's home page, so old links don't break. MTG and MNN Forwarding are separate businesses: neither website mentions or links to the other.
 
 - **Website:** Next.js 16, hosted on Vercel
 - **Database, photos, login:** Supabase (free plan is enough to start)
@@ -16,11 +16,15 @@ There is no cargo on this website. The old cargo addresses (`/en/cargo`, `/en/ai
 | `/en/products/<name>` | Photos, price in TSh, stock label, quantity and **Add to cart** (products with a price that are in stock), **Order on WhatsApp** (message includes product, price and link), related products |
 | `/en/cart` | Cart and checkout: change quantities, then name, phone, email, pickup or delivery (address), and payment by bank (shows the bank name from `/admin/settings`, e.g. “CRDB Bank”). Prices and stock are checked again when the order is placed |
 | `/en/orders/<secret>` | The customer’s order page (private link, also emailed): order number (`MTG-1001`), status, amount, the bank details with copy buttons, a box for the transaction ID, and a WhatsApp button for a payment screenshot |
+| `/en/air-cargo` | MTG Logistics: choose between the two air cargo forms |
+| `/en/air-cargo/order` | **Air Cargo Order** form: items to buy abroad (name, quantity, optional link and up to 3 photos each), plus name, phone, email |
+| `/en/air-cargo/freight` | **Air Cargo Freight** form: from/to, cargo lines (pieces, L × W × H in cm, kg per piece) with a live chargeable-weight estimate, plus contact details |
 | `/en/contact` | WhatsApp, phone, email, map |
 | `/admin` | Login, then the product list: Edit, Hide/Show, Delete |
 | `/admin/products/new` | Add product: photos from camera or gallery (shrunk on the phone before upload), name, price, category, description, in stock, featured |
 | `/admin/categories` | Add, rename, delete categories |
 | `/admin/orders` | Shop orders: “To do”, “Payment to check”, Delivered, Cancelled; search by order number, name, phone, email or transaction ID. Each order shows the customer’s transaction ID, items, delivery, contact buttons, a status (Awaiting payment, Payment to check, Paid, Delivered, Cancelled) and private notes |
+| `/admin/requests` | Air cargo requests from the two forms: filter, search by reference (`MTG-AO-1001` order, `MTG-AF-1001` freight), name, phone or email. Each request has WhatsApp, call and email buttons, its photos, a status (New, In progress, Done, Cancelled) and private notes |
 | `/admin/settings` | Payment details shown on the order page and in order emails (bank account), and **Password**: the logged-in admin changes their own password, which also logs out their other devices |
 
 Leaving the price empty shows "Call for price". Filling in an **old price** higher than the price shows it crossed out with a flashing **Sale! −N%** badge, and puts the product in **On sale now**. A product added in the last 30 days gets a flashing **New** badge (`NEW_PRODUCT_DAYS` in [src/lib/catalog.ts](src/lib/catalog.ts)).
@@ -43,7 +47,7 @@ Business details (phone, WhatsApp, email, address) are in [src/lib/site.ts](src/
 ### 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com) under an account the client owns or can access. Choose the region closest to Tanzania that's offered.
-2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the tables, security rules, the `product-photos` storage bucket and the starting categories.
+2. **SQL Editor → New query**: paste all of [supabase/schema.sql](supabase/schema.sql) and run it. This creates the tables, security rules, the `product-photos` and `mtg-cargo-photos` storage buckets and the starting categories.
 3. **Authentication → Users → Add user**: create the owner's login (email and password, tick "Auto confirm").
 4. Make that user an admin. In the SQL Editor run:
    ```sql
@@ -80,6 +84,8 @@ In Vercel, **Settings → Domains**: add `mtgsuppliers.com` and `www.mtgsupplier
 
 **Shop orders:** a new order emails MTG (every detail plus **Open in admin**) and the customer (what they ordered, how to pay, and the link to their order page). When the customer types a transaction ID, MTG gets a “Payment to check” email. When MTG sets an order to **Paid**, the customer gets a “Payment confirmed” email.
 
+**Air cargo:** each request emails MTG (every detail plus **Open in admin**; pressing Reply answers the customer) and sends the customer a confirmation with their reference number.
+
 Emails are sent after the customer has their answer, so a slow or failed email never loses an order. Failures are written to the Vercel logs as "Could not send …".
 
 Set-up uses [Resend](https://resend.com). The free plan covers 3,000 emails a month and 100 a day.
@@ -96,8 +102,9 @@ Until `RESEND_API_KEY` is set, nothing is sent and the forms still work. Before 
 
 - **Logo:** made from the client's logo image. `public/logo-wide.png` (header and footer), `public/logo.png` (original stacked layout), `public/logo-mark.png` (symbol only), `public/og.png` (link previews), and `src/app/icon.png` / `apple-icon.png` (browser tab and phone home screen). Brand colours in `globals.css` match the logo: navy `#04306e`, green `#147806`.
 - **Updates show immediately:** public pages are cached and refreshed the moment the admin saves.
-- **Backups:** the free plan has no automatic backups. Export the `products` and `shop_orders` tables (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
+- **Backups:** the free plan has no automatic backups. Export the `products`, `shop_orders` and `mtg_cargo_requests` tables (Table Editor → Export to CSV) now and then, or move to Supabase Pro.
 - **Shop orders and payment:** payment is manual. The customer pays by bank using the details in `/admin/settings`, then types the transaction ID on their order page. MTG checks it against its statement and sets the order to **Paid** in `/admin/orders`. The menu shows how many payments are waiting to be checked. Orders are priced by the database from the products table, so prices changed in the browser have no effect. Hidden, out-of-stock and “Call for price” products can’t be ordered. Delivery is agreed and paid separately. The order total covers the items only. An order’s page is only reachable through its secret link, and the database accepts at most 5 orders per phone or email in 10 minutes. **Fill in `/admin/settings` before going live.** Until then, customers are told the payment details will follow.
+- **Air cargo requests:** saved in the `mtg_cargo_requests` table and shown at `/admin/requests` (the menu shows how many are new). Customers' photos go in the private `mtg-cargo-photos` bucket, which only admins can view. The database accepts at most 5 requests per phone number or email in 10 minutes. Deleting a request also deletes its photos. A photo a customer uploads but never sends stays in `mtg-cargo-photos/incoming`; clear old ones now and then if space gets tight.
 - **Photo space:** photos are about 150–300 KB each after shrinking, so the free 1 GB holds roughly 4,000 or more.
-- **Shared database:** MNN Forwarding's website uses the same Supabase project, with its own tables (`cargo_requests` and the ones starting with `mnn_`) and buckets (`cargo-photos`, `mnn-product-photos`). This repo's schema leaves them alone. The `admins` table is shared, so an admin of one website can also log in to the other. A login used on both websites has one password: changing it in `/admin/settings` changes it for both.
+- **Shared database:** MNN Forwarding's website uses the same Supabase project, with its own tables (`cargo_requests` and the ones starting with `mnn_`) and buckets (`cargo-photos`, `mnn-product-photos`). This repo's schema leaves them alone; MTG's own air cargo requests are in `mtg_cargo_requests`, so the two never mix. The `admins` table is shared, so an admin of one website can also log in to the other. A login used on both websites has one password: changing it in `/admin/settings` changes it for both.
 - **Updating an existing database:** after pulling changes that touch [supabase/schema.sql](supabase/schema.sql), run the whole file again in the SQL Editor. It only adds what is missing.
