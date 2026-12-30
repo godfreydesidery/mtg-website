@@ -24,6 +24,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 <Count table="shop_orders" status="payment_submitted" label="payments to check" />
               </Suspense>
             </Link>
+            <Link href="/admin/requests" className="flex items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-white/10">
+              Air cargo
+              <Suspense>
+                <Count table="mtg_cargo_requests" status="new" label="new requests" />
+              </Suspense>
+            </Link>
             <Link href="/admin/settings" className="rounded-lg px-3 py-2 hover:bg-white/10">Settings</Link>
             <Link href="/" target="_blank" className="rounded-lg px-3 py-2 hover:bg-white/10">View site</Link>
             <form action={signOut}>
@@ -37,8 +43,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   );
 }
 
-/** How many rows need attention (payments to check), next to a menu link. Nothing when there are none. */
-async function Count({ table, status, label }: { table: "shop_orders"; status: string; label: string }) {
+/** How many rows need attention (payments to check, new air cargo requests), next to a menu link. Nothing when there are none. */
+async function Count({ table, status, label }: { table: "shop_orders" | "mtg_cargo_requests"; status: string; label: string }) {
   if (!isSupabaseConfigured) return null;
   const supabase = await createSessionClient();
   const { count } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("status", status);
