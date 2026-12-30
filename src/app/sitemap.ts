@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getProducts } from "@/lib/catalog";
 import { locales } from "@/lib/i18n";
+import { categoryPath } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -12,7 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/air-cargo",
     "/air-cargo/order",
     "/air-cargo/freight",
-    ...categories.filter((c) => c.section !== "logistics").map((c) => `/products?category=${c.slug}`),
+    // Only categories with something in them: empty pages do badly in search.
+    ...categories.filter((c) => c.section !== "logistics" && products.some((p) => p.category_id === c.id)).map((c) => categoryPath(c.slug)),
     ...products.map((p) => `/products/${p.slug}`),
   ];
 

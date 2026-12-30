@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { getI18n } from "@/lib/locale";
+import { pageAlternates } from "@/lib/seo";
 import { PageTransition } from "@/components/page-transition";
 import { CargoPageHeader } from "../_components/page-header";
 import { FreightForm } from "../_components/freight-form";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
   return {
     title: t.cargo.freight.title,
     description: t.cargo.freight.metaDescription,
-    alternates: { languages: { sw: "/sw/air-cargo/freight", en: "/en/air-cargo/freight" } },
+    alternates: pageAlternates(locale, "/air-cargo/freight"),
   };
 }
 

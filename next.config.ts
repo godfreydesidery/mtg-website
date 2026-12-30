@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
+// Next.js's own list of crawlers that need the title and main address in the page's
+// <head> (node_modules/next/dist/shared/lib/router/utils/html-bots.js), plus Googlebot:
+// Google ignores a main address (canonical) that arrives later, in the <body>.
+const crawlers =
+  /Googlebot|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  htmlLimitedBots: crawlers,
   partialPrefetching: true,
   experimental: {
     // The shop (/sw, /en) and the admin panel have separate root layouts,

@@ -6,6 +6,7 @@ import { getCategories, getProductBySlug, getProducts, isOnSale } from "@/lib/ca
 import { getI18n } from "@/lib/locale";
 import { categoryName, productDescription } from "@/lib/i18n";
 import { formatPrice, site, whatsappLink } from "@/lib/site";
+import { breadcrumbData, categoryPath, jsonLd, pageAlternates } from "@/lib/seo";
 import { photoUrl } from "@/lib/supabase/env";
 import { ProductGrid } from "@/components/product-card";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
@@ -21,10 +22,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/products/[slug]
   return {
     title: product.name,
     description: summary,
-    alternates: {
-      canonical: `/${locale}/products/${product.slug}`,
-      languages: { sw: `/sw/products/${product.slug}`, en: `/en/products/${product.slug}` },
-    },
+    alternates: pageAlternates(locale, `/products/${product.slug}`),
     openGraph: {
       title: `${product.name} | ${site.shortName}`,
       description: summary,
@@ -46,9 +44,41 @@ export default async function ProductPage(props: PageProps<"/[lang]/products/[sl
   const message = `${t.msg.interested} ${product.name}${product.price != null ? ` (${price})` : ""}\n${site.url}/${locale}/products/${product.slug}`;
   const p = t.product;
   const sale = isOnSale(product);
+  const path = `/${locale}/products/${product.slug}`;
+
+  // Lets Google show the price, stock and photo in search results. Google needs a
+  // price for this, so "Call for price" products only get the breadcrumbs.
+  const structured: object[] = [
+    breadcrumbData([
+      { name: t.nav.home, path: `/${locale}` },
+      { name: t.nav.products, path: `/${locale}/products` },
+      ...(category ? [{ name: catName, path: `/${locale}${categoryPath(category.slug)}` }] : []),
+      { name: product.name, path },
+    ]),
+  ];
+  if (product.price != null) {
+    structured.push({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      sku: product.id,
+      ...(description && { description }),
+      ...(catName && { category: catName }),
+      image: product.images.map((image) => new URL(photoUrl(image), site.url).href),
+      offers: {
+        "@type": "Offer",
+        url: `${site.url}${path}`,
+        price: product.price,
+        priceCurrency: "TZS",
+        availability: `https://schema.org/${product.in_stock ? "InStock" : "OutOfStock"}`,
+        seller: { "@type": "Organization", name: site.name },
+      },
+    });
+  }
 
   return (
     <PageTransition>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structured)} />
       <div className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
         <nav aria-label={t.breadcrumb} className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
           <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link>
@@ -57,7 +87,7 @@ export default async function ProductPage(props: PageProps<"/[lang]/products/[sl
           {category && (
             <>
               <span aria-hidden="true">/</span>
-              <Link href={`/${locale}/products?category=${category.slug}`} className="hover:text-ink">{catName}</Link>
+              <Link href={`/${locale}${categoryPath(category.slug)}`} className="hover:text-ink">{catName}</Link>
             </>
           )}
         </nav>

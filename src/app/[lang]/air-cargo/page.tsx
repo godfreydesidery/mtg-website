@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { getI18n } from "@/lib/locale";
+import { pageAlternates } from "@/lib/seo";
 import { PageTransition } from "@/components/page-transition";
 import { ArrowRightIcon, BagIcon, PlaneIcon } from "@/components/icons";
 import { CargoPageHeader } from "./_components/page-header";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
   return {
     title: t.cargo.hub.title,
     description: t.cargo.hub.metaDescription,
-    alternates: { languages: { sw: "/sw/air-cargo", en: "/en/air-cargo" } },
+    alternates: pageAlternates(locale, "/air-cargo"),
   };
 }
 

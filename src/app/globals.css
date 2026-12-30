@@ -176,9 +176,9 @@ details[open]:not([data-closing]) > .dropdown-panel li {
 }
 
 /* "Sale" and "New" badges and the strip at the top of the home page: a light
-   sweeps across them and they pulse gently, to catch the eye. */
+   sweeps across them and they pulse gently, to catch the eye. Each badge also needs
+   "relative" or "absolute" in its class: set here, it would override "absolute". */
 .badge-flash {
-  position: relative;
   overflow: hidden;
   animation: badge-pulse 1.6s ease-in-out infinite;
 }

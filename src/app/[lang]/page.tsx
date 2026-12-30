@@ -5,6 +5,7 @@ import { getCategories, getProducts, isOnSale, salePercent } from "@/lib/catalog
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
 import { site, whatsappLink } from "@/lib/site";
+import { categoryPath } from "@/lib/seo";
 import { photoUrl } from "@/lib/supabase/env";
 import type { Category, Product } from "@/lib/types";
 import { ProductGrid } from "@/components/product-card";
@@ -45,7 +46,7 @@ export default async function HomePage() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 py-2.5 text-sm">
             {onSale.length > 0 && (
               <a href="#sale" className="group flex items-center gap-2.5 font-semibold text-ink">
-                <span className="badge-flash rounded bg-red-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+                <span className="badge-flash relative rounded bg-red-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
                   {h.hotSale} −{bestDeal}%
                 </span>
                 {h.hotSaleText(onSale.length)}
@@ -54,7 +55,7 @@ export default async function HomePage() {
             )}
             {recent.length > 0 && (
               <a href="#new" className="group flex items-center gap-2.5 font-semibold text-ink">
-                <span className="badge-flash rounded bg-leaf-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">{h.hotNew}</span>
+                <span className="badge-flash relative rounded bg-leaf-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">{h.hotNew}</span>
                 {h.hotNewText}
                 <span className="text-leaf-700 group-hover:underline">{h.hotCta} →</span>
               </a>
@@ -91,7 +92,7 @@ export default async function HomePage() {
             className="bg-leaf-500 text-white"
             kicker={h.tiles.immunity.kicker}
             title={h.tiles.immunity.title}
-            href={`/${locale}/products${immunity ? `?category=${immunity.slug}` : ""}`}
+            href={`/${locale}${immunity ? categoryPath(immunity.slug) : "/products"}`}
             cta={h.shopNow}
             photo={photoIn(immunity)}
           />
@@ -101,7 +102,7 @@ export default async function HomePage() {
             className="bg-[#ffd84d] text-navy-900 md:col-start-3"
             kicker={h.tiles.baby.kicker}
             title={h.tiles.baby.title}
-            href={`/${locale}/products${baby ? `?category=${baby.slug}` : ""}`}
+            href={`/${locale}${baby ? categoryPath(baby.slug) : "/products"}`}
             cta={h.shopNow}
             photo={photoIn(baby)}
             dark
@@ -167,7 +168,7 @@ export default async function HomePage() {
         {topCategories.map((c, i) => {
           const name = categoryName(c, locale);
           return (
-            <Showcase key={c.id} title={name} text={h.categoryText(name)} href={`/${locale}/products?category=${c.slug}`} cta={h.seeAll}
+            <Showcase key={c.id} title={name} text={h.categoryText(name)} href={`/${locale}${categoryPath(c.slug)}`} cta={h.seeAll}
               products={products.filter((p) => p.category_id === c.id)} categories={categories} locale={locale} t={t}
               tint={i % 2 ? "bg-leaf-50" : "bg-navy-50"} />
           );

@@ -14,7 +14,9 @@ export const site = {
   email: "info@mtgsuppliers.com",
   area: "Kijitonyama", // the written address is in each language's text (address in src/lib/i18n.ts)
   mapQuery: "Mpakani A, Kijitonyama, Dar es Salaam, Tanzania",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mtgsuppliers.com").replace(/\/$/, ""),
+  // The live site is on www (the address without it redirects there), so links and
+  // search engines are always given www, even if the setting leaves it out.
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.mtgsuppliers.com").replace(/\/$/, "").replace("://mtgsuppliers.com", "://www.mtgsuppliers.com"),
 };
 
 export function whatsappLink(message?: string) {
