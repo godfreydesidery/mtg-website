@@ -10,6 +10,7 @@ import { site, whatsappLink } from "@/lib/site";
 import { getI18n } from "@/lib/locale";
 import { getCategories } from "@/lib/catalog";
 import { categoryName, type Locale } from "@/lib/i18n";
+import { categoryPath } from "@/lib/seo";
 import { splitBySection, type Category } from "@/lib/types";
 
 // Three rows, like a classic shop header:
@@ -114,7 +115,7 @@ function CategoryLinks({
   const { shop } = splitBySection(categories);
   const item = (c: Category) => (
     <li key={c.id}>
-      <Link href={`/${locale}/products?category=${c.slug}`} className="block px-5 py-2 text-sm text-ink hover:bg-leaf-50 hover:text-leaf-700">
+      <Link href={`/${locale}${categoryPath(c.slug)}`} className="block px-5 py-2 text-sm text-ink hover:bg-leaf-50 hover:text-leaf-700">
         {categoryName(c, locale)}
       </Link>
     </li>

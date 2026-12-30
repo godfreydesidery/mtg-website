@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { site, whatsappLink } from "@/lib/site";
 import { getI18n } from "@/lib/locale";
+import { pageAlternates } from "@/lib/seo";
 import { MailIcon, PhoneIcon, PinIcon, WhatsAppIcon } from "@/components/icons";
 import { PageTransition } from "@/components/page-transition";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getI18n();
+  const { locale, t } = await getI18n();
   return {
     title: t.contact.title,
     description: t.contact.metaDescription,
-    alternates: { languages: { sw: "/sw/contact", en: "/en/contact" } },
+    alternates: pageAlternates(locale, "/contact"),
   };
 }
 

@@ -41,7 +41,7 @@ export function ProductCard({
         )}
         <span className="absolute left-3 top-3 flex flex-col items-start gap-1">
           {product.is_new && (
-            <span className="badge-flash rounded bg-leaf-600 px-2 py-0.5 text-xs font-bold uppercase text-white">{t.newBadge}</span>
+            <span className="badge-flash relative rounded bg-leaf-600 px-2 py-0.5 text-xs font-bold uppercase text-white">{t.newBadge}</span>
           )}
           {!product.in_stock && (
             <span className="rounded bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">{t.product.outOfStock}</span>

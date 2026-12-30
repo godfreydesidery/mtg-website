@@ -100,6 +100,9 @@ const en = {
     matching: "matching",
     similar: (q: string) => `No exact match for “${q}”. Here are similar products:`,
     clear: "Clear",
+    categoryTitle: (name: string) => `${name} in Dar es Salaam`,
+    categoryIntro: (name: string) =>
+      `Shop ${name} at MTG in Kijitonyama, Dar es Salaam. See prices, add to your cart or order on WhatsApp. Pick up at our shop or ask for delivery.`,
     noneTitle: "No products found.",
     noneText: "We may still have it or be able to get it.",
     askWhatsapp: "Ask on WhatsApp",
@@ -528,6 +531,9 @@ const sw: Dictionary = {
     matching: "zinazolingana na",
     similar: (q: string) => `Hakuna bidhaa inayolingana kabisa na “${q}”. Hizi ni bidhaa zinazofanana:`,
     clear: "Futa",
+    categoryTitle: (name: string) => `${name} Dar es Salaam`,
+    categoryIntro: (name: string) =>
+      `Nunua ${name} MTG, Kijitonyama, Dar es Salaam. Angalia bei, weka kikapuni au agiza kwa WhatsApp. Chukua dukani au uliza kuhusu kuletewa.`,
     noneTitle: "Hakuna bidhaa zilizopatikana.",
     noneText: "Huenda tunayo au tunaweza kuipata.",
     askWhatsapp: "Uliza kwa WhatsApp",
