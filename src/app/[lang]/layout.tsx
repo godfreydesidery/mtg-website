@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { GoogleAnalytics } from "@/components/google-analytics";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { WhatsAppIcon } from "@/components/icons";
@@ -54,6 +55,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
     <html lang={lang} className={`${poppins.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
+        <GoogleAnalytics />
         <SiteHeader />
         {isPreview && (
           <p className="bg-[#fff4cc] px-4 py-2 text-center text-xs font-medium text-[#6b5200]">{t.header.preview}</p>

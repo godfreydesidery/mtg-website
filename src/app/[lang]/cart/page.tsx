@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/app-link";
 import { getI18n } from "@/lib/locale";
 import { getPaymentSettings } from "@/lib/payment-settings";
+import { hasBank, hasLipa } from "@/lib/shop";
 import { PageTransition } from "@/components/page-transition";
 import { CartCheckout } from "./cart-checkout";
 
@@ -32,7 +33,8 @@ export default async function CartPage() {
           locale={locale}
           t={{ cart: t.cart, checkout: t.checkout }}
           shopAddress={t.address}
-          bankName={settings.bank_name.trim()}
+          methods={{ lipa: hasLipa(settings), bank: hasBank(settings) }}
+          paymentNames={{ lipa: settings.lipa_note.trim(), bank: settings.bank_name.trim() }}
         />
       </div>
     </PageTransition>

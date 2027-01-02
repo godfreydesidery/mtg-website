@@ -35,10 +35,10 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
   }
   const [{ data, error }, { data: settings }] = await Promise.all([
     query,
-    supabase.from("payment_settings").select("bank_account_number").eq("id", 1).maybeSingle(),
+    supabase.from("payment_settings").select("lipa_number, bank_account_number").eq("id", 1).maybeSingle(),
   ]);
   const orders = (data ?? []) as ShopOrder[];
-  const noPaymentDetails = !settings?.bank_account_number?.trim();
+  const noPaymentDetails = !settings?.lipa_number?.trim() && !settings?.bank_account_number?.trim();
 
   const href = (status: string) => {
     const sp = new URLSearchParams();
@@ -62,7 +62,7 @@ export default async function AdminOrdersPage(props: PageProps<"/admin/orders">)
 
       {noPaymentDetails && (
         <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          <strong>No payment details yet.</strong> Customers are told the details will follow. <Link href="/admin/settings" className="font-semibold underline">Add your bank account</Link>.
+          <strong>No payment details yet.</strong> Customers are told the details will follow. <Link href="/admin/settings" className="font-semibold underline">Add your Lipa Number or bank account</Link>.
         </p>
       )}
 

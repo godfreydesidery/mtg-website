@@ -44,7 +44,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
       p_delivery: d.delivery,
       p_address: d.address,
       p_notes: d.notes,
-      p_payment_method: "bank",
+      p_payment_method: d.paymentMethod,
       p_items: d.items,
     })
     .single<{ order_id: number; order_token: string; order_total: number }>();

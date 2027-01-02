@@ -20,6 +20,15 @@ export function SettingsForm({ settings }: { settings: PaymentSettings }) {
   return (
     <form action={action} className="space-y-5">
       <section className={box}>
+        <h2 className="font-bold text-ink">Lipa Number (mobile money)</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field("lipa_number", "Lipa Number", "e.g. 123456", true)}
+          {field("lipa_name", "Registered name", "As customers see it when paying")}
+        </div>
+        {field("lipa_note", "Which networks? (optional)", "e.g. M-Pesa, Mixx by Yas, Airtel Money")}
+      </section>
+
+      <section className={box}>
         <h2 className="font-bold text-ink">Bank account</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {field("bank_name", "Bank", "e.g. CRDB Bank")}

@@ -70,7 +70,7 @@ export default async function AdminOrderPage(props: PageProps<"/admin/orders/[id
           </dl>
           {order.status === "payment_submitted" && (
             <p className="mt-3 rounded-xl bg-leaf-50 p-3 text-sm text-leaf-700">
-              Find this transaction ID and amount in your bank statement. If it’s there, set the status to <strong>Paid</strong> below.
+              Find this transaction ID and amount in your {order.payment_method === "lipa" ? "Lipa Number" : "bank"} statement. If it’s there, set the status to <strong>Paid</strong> below.
             </p>
           )}
         </section>

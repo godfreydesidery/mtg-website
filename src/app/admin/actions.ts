@@ -264,7 +264,7 @@ export async function deleteOrder(id: number) {
   redirect("/admin/orders?deleted=1");
 }
 
-const SETTING_FIELDS = ["bank_name", "bank_account_name", "bank_account_number", "bank_branch"] as const;
+const SETTING_FIELDS = ["lipa_number", "lipa_name", "lipa_note", "bank_name", "bank_account_name", "bank_account_number", "bank_branch"] as const;
 
 export async function savePaymentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase } = await requireAdmin();
