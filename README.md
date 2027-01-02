@@ -25,11 +25,12 @@ Cargo is by air only. The old `/en/cargo` address opens Air Cargo, and the old `
 | `/admin` | Login, then the product list: Edit, Hide/Show, Delete |
 | `/admin/products/new` | Add product: photos from camera or gallery (shrunk on the phone before upload), name, price, category, description, in stock, featured |
 | `/admin/categories` | Add, rename, delete categories |
+| `/admin/slides` | Home page slides for offers and holidays: words in English and Swahili, photo, colour, first and last day, on or off, with a preview. `{percent}` in the words shows the biggest discount |
 | `/admin/orders` | Shop orders: “To do”, “Payment to check”, Delivered, Cancelled; search by order number, name, phone, email or transaction ID. Each order shows the customer’s transaction ID, items, delivery, contact buttons, a status (Awaiting payment, Payment to check, Paid, Delivered, Cancelled) and private notes |
 | `/admin/requests` | Air cargo requests from the two forms: filter, search by reference (`MTG-AO-1001` order, `MTG-AF-1001` freight), name, phone or email. Each request has WhatsApp, call and email buttons, its photos, a status (New, In progress, Done, Cancelled) and private notes |
 | `/admin/settings` | Payment details shown on the order page and in order emails (Lipa Number and bank account), and **Password**: the logged-in admin changes their own password, which also logs out their other devices |
 
-The home page has three slides above **On sale now** and three above **New arrivals**. They are made from the products: the biggest discounts and the newest products. A **Happy Valentine discount** slide comes first from 1 January to 14 February ([src/lib/season.ts](src/lib/season.ts)), only while something is on sale. The words are under `slides` in [src/lib/i18n.ts](src/lib/i18n.ts).
+The home page has slides above **On sale now** and **New arrivals**. The owner makes their own in `/admin/slides`; with fewer than three, the website adds slides made from the products (the biggest discounts, the newest products). The words of those are under `slides` in [src/lib/i18n.ts](src/lib/i18n.ts). Slides start and end on their dates, within about an hour of midnight.
 
 Leaving the price empty shows "Call for price". Filling in an **old price** higher than the price shows it crossed out with a flashing **Sale! −N%** badge, and puts the product in **On sale now**. A product added in the last 30 days gets a flashing **New** badge (`NEW_PRODUCT_DAYS` in [src/lib/catalog.ts](src/lib/catalog.ts)).
 

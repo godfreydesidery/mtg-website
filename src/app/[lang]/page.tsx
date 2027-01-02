@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { getCategories, getProducts, newArrivals, salePercent, saleProducts } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
-import { isValentineSeason } from "@/lib/season";
+import { getLiveSlides } from "@/lib/live-slides";
+import { slideColorClass, slideWords, type SlideSection } from "@/lib/slides";
 import { formatPrice, site, whatsappLink } from "@/lib/site";
 import { categoryPath, NEW_PATH, SALE_PATH } from "@/lib/seo";
 import { photoUrl } from "@/lib/supabase/env";
@@ -15,7 +16,7 @@ import { PageTransition } from "@/components/page-transition";
 import { ArrowRightIcon, PinIcon, PlaneIcon, StoreIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 
 export default async function HomePage() {
-  const [{ locale, t }, categories, products, valentine] = await Promise.all([getI18n(), getCategories(), getProducts(), isValentineSeason()]);
+  const [{ locale, t }, categories, products, ownSlides] = await Promise.all([getI18n(), getCategories(), getProducts(), getLiveSlides()]);
   const h = t.home;
   const withPhoto = products.filter((p) => p.images[0]);
   const featured = products.filter((p) => p.is_featured);
@@ -38,14 +39,21 @@ export default async function HomePage() {
     .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
     .slice(0, 2);
 
-  // Three slides each for the sale and the new arrivals, made from the products themselves,
-  // so they never advertise an offer that has ended.
+  // Slides for the sale and the new arrivals: first the owner's own (/admin/slides), then, up to
+  // three, slides made from the products, so they never advertise an offer that has ended.
   const s = h.slides;
   const photoOf = (p?: Product) => (p?.images[0] ? photoUrl(p.images[0]) : undefined);
   const salePhotos = onSale.filter((p) => p.images[0]);
   const arrivalPhotos = arrivals.filter((p) => p.images[0]);
-  const saleSlides: Slide[] = [
-    ...(valentine ? [{ kicker: s.valentine.kicker, title: s.valentine.title, text: s.valentine.text(bestDeal), photo: photoOf(salePhotos[1] ?? salePhotos[0]), className: "bg-[#a80f45] text-white" }] : []),
+  const withOwn = (section: SlideSection, photos: Product[], automatic: Slide[]): Slide[] => {
+    const own = ownSlides.filter((o) => o.section === section).map((o, i) => ({
+      ...slideWords(o, locale, bestDeal),
+      photo: o.photo ? photoUrl(o.photo) : photoOf(photos[(i + 1) % photos.length]),
+      className: slideColorClass(o.color),
+    }));
+    return [...own, ...automatic.slice(0, Math.max(0, 3 - own.length))];
+  };
+  const saleSlides = withOwn("sale", salePhotos, [
     { kicker: s.upTo.kicker, title: s.upTo.title(bestDeal), text: s.upTo.text(onSale.length), photo: photoOf(salePhotos[2] ?? salePhotos[0]), className: "bg-red-700 text-white" },
     ...onSale.slice(0, 2).map((p, i) => ({
       kicker: s.deal.kicker(salePercent(p)),
@@ -54,8 +62,8 @@ export default async function HomePage() {
       photo: photoOf(p),
       className: i ? "bg-[#7a2e00] text-white" : "bg-navy-800 text-white",
     })),
-  ].slice(0, 3);
-  const newSlides: Slide[] = [
+  ]);
+  const newSlides = withOwn("new", arrivalPhotos, [
     { ...s.arrived, photo: photoOf(arrivalPhotos[2] ?? arrivalPhotos[0]), className: "bg-leaf-700 text-white" },
     ...arrivals.slice(0, 2).map((p, i) => ({
       kicker: s.justIn.kicker,
@@ -64,7 +72,7 @@ export default async function HomePage() {
       photo: photoOf(p),
       className: i ? "bg-[#0b5563] text-white" : "bg-navy-700 text-white",
     })),
-  ];
+  ]);
 
   return (
     <PageTransition>

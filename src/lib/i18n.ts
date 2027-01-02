@@ -80,9 +80,8 @@ const en = {
     saleTitle: "On sale now",
     saleText: "Our best offers, at a lower price for a limited time. Order before they run out.",
     saleEmpty: "Nothing is on sale right now.",
-    // Slides above "On sale now" and "New arrivals" (the first three that apply are shown).
+    // Slides above "On sale now" and "New arrivals" made from the products, after the owner's own slides (/admin/slides).
     slides: {
-      valentine: { kicker: "Happy Valentine", title: "Happy Valentine discount", text: (percent: number) => `Treat someone you love. Save up to ${percent}%.` },
       upTo: { kicker: "Sale", title: (percent: number) => `Save up to ${percent}%`, text: (n: number) => `${n} product${n === 1 ? "" : "s"} at a lower price.` },
       deal: { kicker: (percent: number) => `${percent}% off`, text: (now: string, before: string) => `Now ${now}, was ${before}.` },
       arrived: { kicker: "New arrivals", title: "New stock is here", text: "See the latest products in our store." },
@@ -534,7 +533,6 @@ const sw: Dictionary = {
     saleText: "Ofa zetu bora, kwa bei nafuu kwa muda mfupi. Agiza kabla hazijaisha.",
     saleEmpty: "Hakuna bidhaa zenye punguzo kwa sasa.",
     slides: {
-      valentine: { kicker: "Heri ya Valentine", title: "Punguzo la Valentine", text: (percent: number) => `Mpe zawadi umpendaye. Okoa hadi ${percent}%.` },
       upTo: { kicker: "Punguzo", title: (percent: number) => `Okoa hadi ${percent}%`, text: (n: number) => `Bidhaa ${n} kwa bei nafuu.` },
       deal: { kicker: (percent: number) => `Punguzo la ${percent}%`, text: (now: string, before: string) => `Sasa ${now}, awali ${before}.` },
       arrived: { kicker: "Bidhaa mpya", title: "Mzigo mpya umewasili", text: "Ona bidhaa mpya zaidi dukani kwetu." },

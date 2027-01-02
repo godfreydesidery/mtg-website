@@ -9,6 +9,7 @@ import { isSupabaseConfigured, PHOTO_BUCKET } from "@/lib/supabase/env";
 import { slugify } from "@/lib/slug";
 import { ORDER_COLUMNS, ORDER_STATUSES, orderReference, type OrderStatus, type ShopOrder } from "@/lib/shop";
 import { CARGO_PHOTO_BUCKET, CARGO_STATUSES } from "@/lib/cargo";
+import { isSlideColor } from "@/lib/slides";
 import { paymentConfirmedCustomer } from "@/lib/shop-emails";
 import { emailSettings, sendEmail } from "@/lib/email";
 
@@ -163,6 +164,71 @@ export async function deleteProduct(id: string) {
   const { data } = await supabase.from("products").delete().eq("id", id).select("images").single();
   if (data?.images?.length) await supabase.storage.from(PHOTO_BUCKET).remove(data.images);
   updateTag("products");
+  refresh();
+}
+
+// ---------------------------------------------------------------------------
+// Home page slides
+// ---------------------------------------------------------------------------
+const SLIDE_PHOTO = /^slides\/[0-9a-f-]{36}\.jpg$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function saveSlide(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().slice(0, max);
+  const date = (name: string) => (DATE.test(text(name, 10)) ? text(name, 10) : null);
+
+  const id = Number(formData.get("id")) || null;
+  const photo = text("photo", 100) || null;
+  const color = text("color", 20);
+  const fields = {
+    section: formData.get("section") === "new" ? "new" : "sale",
+    kicker: text("kicker", 60),
+    kicker_sw: text("kicker_sw", 60),
+    title: text("title", 80),
+    title_sw: text("title_sw", 80),
+    body: text("body", 160),
+    body_sw: text("body_sw", 160),
+    photo,
+    color: isSlideColor(color) ? color : "red",
+    starts_on: date("starts_on"),
+    ends_on: date("ends_on"),
+    is_active: formData.get("is_active") === "on",
+  };
+  if (!fields.title) return { error: "Enter the English title." };
+  if (photo && !SLIDE_PHOTO.test(photo)) return { error: "Add the photo again." };
+  if (fields.starts_on && fields.ends_on && fields.ends_on < fields.starts_on) {
+    return { error: "The last day is before the first day." };
+  }
+
+  if (id) {
+    const { data: old } = await supabase.from("mtg_slides").select("photo").eq("id", id).maybeSingle();
+    if (!old) return { error: "This slide was deleted. Add it again." };
+    const { error } = await supabase.from("mtg_slides").update(fields).eq("id", id);
+    if (error) return { error: `Could not save: ${error.message}` };
+    if (old.photo && old.photo !== photo) await supabase.storage.from(PHOTO_BUCKET).remove([old.photo]);
+  } else {
+    const { error } = await supabase.from("mtg_slides").insert(fields);
+    if (error) return { error: `Could not save: ${error.message}` };
+  }
+  updateTag("slides");
+  redirect("/admin/slides?saved=1");
+}
+
+export async function setSlideActive(id: number, is_active: boolean): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("mtg_slides").update({ is_active }).eq("id", id);
+  if (error) return { error: `Could not save: ${error.message}` };
+  updateTag("slides");
+  refresh();
+}
+
+export async function deleteSlide(id: number): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("mtg_slides").delete().eq("id", id).select("photo").maybeSingle();
+  if (error) return { error: `Could not delete: ${error.message}` };
+  if (data?.photo) await supabase.storage.from(PHOTO_BUCKET).remove([data.photo]);
+  updateTag("slides");
   refresh();
 }
 
