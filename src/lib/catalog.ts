@@ -85,9 +85,11 @@ export function salePercent(p: Pick<Product, "price" | "old_price">) {
 /** Products on sale, biggest discount first. */
 export const saleProducts = (products: Product[]) => products.filter(isOnSale).sort((a, b) => salePercent(b) - salePercent(a));
 
-/** Products added lately, newest first. If nothing was added lately: the newest NEWEST_SHOWN. */
+/** Products added lately, newest first, at most MAX_NEW_ARRIVALS. If nothing was added lately: the newest NEWEST_SHOWN. */
 export function newArrivals(products: Product[]) {
   const recent = products.filter((p) => p.is_new);
-  return recent.length ? recent : products.slice(0, NEWEST_SHOWN);
+  return recent.length ? recent.slice(0, MAX_NEW_ARRIVALS) : products.slice(0, NEWEST_SHOWN);
 }
+// Hundreds of products can be added in one month; a longer page is slow on phones.
+const MAX_NEW_ARRIVALS = 48;
 const NEWEST_SHOWN = 12;
