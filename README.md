@@ -13,7 +13,7 @@ Cargo is by air only. The old `/en/cargo` address opens Air Cargo, and the old `
 | --- | --- |
 | `/en`, `/sw` | A flashing strip at the top (**Sale −N%** and **New**, when there are any), the promo banners, then **On sale now** (biggest discount first) and **New arrivals** (products added in the last 30 days, or the newest), then best sellers and the biggest categories |
 | `/en/products` | All products, category filter, search |
-| `/en/products/sale`, `/en/products/new` | Only the products on sale, and only the new arrivals. **Shop now** on the home page slides opens them |
+| `/en/products/sale`, `/en/products/new` | Only the products on sale, and only the new arrivals (the 48 newest at most). **Shop now** on the home page slides opens them |
 | `/en/products/category/<name>` | One category, with its own title and description for search engines. Old `/en/products?category=…` links open it |
 | `/en/products/<name>` | Photos, price in TSh, stock label, quantity and **Add to cart** (products with a price that are in stock), **Order on WhatsApp** (message includes product, price and link), related products |
 | `/en/cart` | Cart and checkout: change quantities, then name, phone, email, pickup or delivery (address), and payment by Lipa Number or bank (each shows the networks and the bank name from `/admin/settings`, e.g. “Mixx by Yas”, “CRDB Bank”). Prices and stock are checked again when the order is placed |
