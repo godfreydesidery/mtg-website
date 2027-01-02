@@ -621,3 +621,64 @@ on conflict do nothing;
 --   insert into public.admins (user_id)
 --   select id from auth.users where email = 'owner@example.com';
 -- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- Home page slides: offers and holidays (Valentine, Eid, Christmas...), made by
+-- the owner in /admin/slides. Each shows above "On sale now" or "New arrivals"
+-- between its dates. The Valentine slide is added only when the table is first
+-- created, so running this again never brings back a slide the owner deleted.
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if to_regclass('public.mtg_slides') is null then
+    create table public.mtg_slides (
+      id bigint generated always as identity primary key,
+      section text not null check (section in ('sale', 'new')),
+      kicker text not null default '' check (char_length(kicker) <= 60),      -- small line above the title
+      kicker_sw text not null default '' check (char_length(kicker_sw) <= 60),
+      title text not null check (char_length(title) between 1 and 80),        -- "{percent}" shows the biggest discount
+      title_sw text not null default '' check (char_length(title_sw) <= 80),
+      body text not null default '' check (char_length(body) <= 160),
+      body_sw text not null default '' check (char_length(body_sw) <= 160),
+      photo text,                                                             -- path in product-photos; null = a product's photo
+      color text not null default 'red',                                      -- a name from src/lib/slides.ts
+      starts_on date,                                                         -- first and last day shown; null = no limit
+      ends_on date,
+      is_active boolean not null default true,
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now(),
+      check (starts_on is null or ends_on is null or starts_on <= ends_on)
+    );
+
+    insert into public.mtg_slides (section, kicker, kicker_sw, title, title_sw, body, body_sw, color, starts_on, ends_on)
+    values ('sale', 'Happy Valentine', 'Heri ya Valentine', 'Happy Valentine discount', 'Punguzo la Valentine',
+      'Treat someone you love. Save up to {percent}%.', 'Mpe zawadi umpendaye. Okoa hadi {percent}%.',
+      'pink', '2027-01-01', '2027-02-14');
+  end if;
+end;
+$$;
+
+drop trigger if exists mtg_slides_touch on public.mtg_slides;
+create trigger mtg_slides_touch before update on public.mtg_slides
+  for each row execute function public.touch_updated_at();
+
+alter table public.mtg_slides enable row level security;
+
+drop policy if exists "active mtg slides are public" on public.mtg_slides;
+create policy "active mtg slides are public" on public.mtg_slides
+  for select to anon, authenticated using (is_active or public.is_admin());
+
+drop policy if exists "admins insert mtg slides" on public.mtg_slides;
+create policy "admins insert mtg slides" on public.mtg_slides
+  for insert to authenticated with check (public.is_admin());
+
+drop policy if exists "admins update mtg slides" on public.mtg_slides;
+create policy "admins update mtg slides" on public.mtg_slides
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admins delete mtg slides" on public.mtg_slides;
+create policy "admins delete mtg slides" on public.mtg_slides
+  for delete to authenticated using (public.is_admin());
+
+grant select on public.mtg_slides to anon, authenticated;
+grant insert, update, delete on public.mtg_slides to authenticated;

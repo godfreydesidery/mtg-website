@@ -15,9 +15,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="text-lg font-black tracking-tight">
             MTG <span className="font-semibold text-leaf-100">Admin</span>
           </Link>
-          <nav className="flex items-center gap-1 text-sm font-semibold">
+          <nav className="flex flex-wrap items-center gap-1 text-sm font-semibold">
             <Link href="/admin" className="rounded-lg px-3 py-2 hover:bg-white/10">Products</Link>
             <Link href="/admin/categories" className="rounded-lg px-3 py-2 hover:bg-white/10">Categories</Link>
+            <Link href="/admin/slides" className="rounded-lg px-3 py-2 hover:bg-white/10">Slides</Link>
             <Link href="/admin/orders" className="flex items-center gap-1.5 rounded-lg px-3 py-2 hover:bg-white/10">
               Orders
               <Suspense>
