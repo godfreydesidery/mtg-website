@@ -14,6 +14,10 @@ export function pageAlternates(locale: Locale, path: string): Metadata["alternat
 /** Where a category's page lives (after /en or /sw). */
 export const categoryPath = (slug: string) => `/products/category/${slug}`;
 
+/** The pages with only the products on sale, and only the new arrivals (after /en or /sw). */
+export const SALE_PATH = "/products/sale";
+export const NEW_PATH = "/products/new";
+
 /** Breadcrumbs for search results. Paths come after the website's address, e.g. "/en/products". */
 export function breadcrumbData(items: { name: string; path: string }[]) {
   return {

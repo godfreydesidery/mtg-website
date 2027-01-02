@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "@/components/app-link";
 import { PageTransition } from "@/components/page-transition";
+import { PrivatePage } from "@/components/private-page";
 import { WhatsAppIcon } from "@/components/icons";
 import { getI18n } from "@/lib/locale";
 import { getPaymentSettings } from "@/lib/payment-settings";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { formatPrice, whatsappLink } from "@/lib/site";
-import { hasBank, orderReference, type OrderStatus, type PaymentSettings, type PublicOrder } from "@/lib/shop";
+import { hasBank, hasLipa, orderReference, type OrderStatus, type PaymentSettings, type PublicOrder } from "@/lib/shop";
 import type { Dictionary } from "@/lib/i18n";
 import { card } from "@/components/form-ui";
 import { CopyButton, PaymentReferenceForm } from "./client";
@@ -16,12 +17,14 @@ import { CopyButton, PaymentReferenceForm } from "./client";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   // Private page: only someone with the link can open it, and search engines must not list it.
-  return { title: t.order.metaTitle, robots: { index: false, follow: false } };
+  // No referrer: the next website or page must not be told this address.
+  return { title: t.order.metaTitle, robots: { index: false, follow: false }, referrer: "no-referrer" };
 }
 
 export default function OrderPage(props: PageProps<"/[lang]/orders/[token]">) {
   return (
     <PageTransition>
+      <PrivatePage />
       <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
         <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-white" aria-busy="true" />}>
           <OrderView params={props.params} />
@@ -91,7 +94,7 @@ async function OrderView({ params }: { params: PageProps<"/[lang]/orders/[token]
             <span className="text-sm font-semibold text-navy-800">{o.amount}</span>
             <span className="text-2xl font-black text-navy-700">{formatPrice(order.total)}</span>
           </div>
-          <BankDetails settings={settings} t={o} />
+          <PaymentMethods order={order} settings={settings} t={o} />
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink">
             {o.useReference} <strong className="font-mono">{ref}</strong> <CopyButton value={ref} labels={o} />
           </p>
@@ -174,17 +177,43 @@ function Detail({ label, value, copy, t }: { label: string; value: string; copy?
   );
 }
 
-function BankDetails({ settings, t }: { settings: PaymentSettings; t: Dictionary["order"] }) {
-  if (!hasBank(settings)) return <p className="mt-4 rounded-xl bg-paper p-4 text-sm text-ink">{t.noDetails}</p>;
-  return (
-    <div className="mt-4 rounded-xl border border-line p-4">
-      <h3 className="font-bold text-ink">{t.bankTitle}</h3>
-      <div className="mt-2 divide-y divide-line">
-        <Detail label={t.bankName} value={settings.bank_name} t={t} />
-        <Detail label={t.accountName} value={settings.bank_account_name} t={t} />
-        <Detail label={t.accountNumber} value={settings.bank_account_number} copy t={t} />
-        <Detail label={t.branch} value={settings.bank_branch} t={t} />
+function PaymentMethods({ order, settings, t }: { order: PublicOrder; settings: PaymentSettings; t: Dictionary["order"] }) {
+  const blocks: Record<"lipa" | "bank", ReactNode> = {
+    lipa: hasLipa(settings) && (
+      <div key="lipa" className="rounded-xl border border-line p-4">
+        <h3 className="font-bold text-ink">{t.lipaTitle}</h3>
+        {settings.lipa_note && <p className="text-sm text-muted">{settings.lipa_note}</p>}
+        <div className="mt-2 divide-y divide-line">
+          <Detail label={t.lipaNumber} value={settings.lipa_number} copy t={t} />
+          <Detail label={t.lipaName} value={settings.lipa_name} t={t} />
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-muted">{t.lipaSteps}</p>
       </div>
+    ),
+    bank: hasBank(settings) && (
+      <div key="bank" className="rounded-xl border border-line p-4">
+        <h3 className="font-bold text-ink">{t.bankTitle}</h3>
+        <div className="mt-2 divide-y divide-line">
+          <Detail label={t.bankName} value={settings.bank_name} t={t} />
+          <Detail label={t.accountName} value={settings.bank_account_name} t={t} />
+          <Detail label={t.accountNumber} value={settings.bank_account_number} copy t={t} />
+          <Detail label={t.branch} value={settings.bank_branch} t={t} />
+        </div>
+      </div>
+    ),
+  };
+  const chosen = order.payment_method;
+  const other = chosen === "lipa" ? "bank" : "lipa";
+  if (!blocks[chosen] && !blocks[other]) return <p className="mt-4 rounded-xl bg-paper p-4 text-sm text-ink">{t.noDetails}</p>;
+  return (
+    <div className="mt-4 space-y-3">
+      {blocks[chosen] || blocks[other]}
+      {blocks[chosen] && blocks[other] && (
+        <details className="group">
+          <summary className="cursor-pointer text-sm font-semibold text-navy-600 hover:underline">{t.otherMethod}</summary>
+          <div className="mt-3">{blocks[other]}</div>
+        </details>
+      )}
     </div>
   );
 }

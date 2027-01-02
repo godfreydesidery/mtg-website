@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
-import { getCategories, getProducts } from "@/lib/catalog";
+import { getCategories, getProducts, saleProducts } from "@/lib/catalog";
 import { locales } from "@/lib/i18n";
-import { categoryPath } from "@/lib/seo";
+import { categoryPath, NEW_PATH, SALE_PATH } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -9,6 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     "",
     "/products",
+    NEW_PATH,
+    ...(saleProducts(products).length ? [SALE_PATH] : []),
     "/contact",
     "/air-cargo",
     "/air-cargo/order",

@@ -1,27 +1,27 @@
 import Image from "next/image";
 import Link from "@/components/app-link";
 import type { ReactNode } from "react";
-import { getCategories, getProducts, isOnSale, salePercent } from "@/lib/catalog";
+import { getCategories, getProducts, newArrivals, salePercent, saleProducts } from "@/lib/catalog";
 import { getI18n } from "@/lib/locale";
 import { categoryName, type Dictionary, type Locale } from "@/lib/i18n";
-import { site, whatsappLink } from "@/lib/site";
-import { categoryPath } from "@/lib/seo";
+import { isValentineSeason } from "@/lib/season";
+import { formatPrice, site, whatsappLink } from "@/lib/site";
+import { categoryPath, NEW_PATH, SALE_PATH } from "@/lib/seo";
 import { photoUrl } from "@/lib/supabase/env";
 import type { Category, Product } from "@/lib/types";
 import { ProductGrid } from "@/components/product-card";
+import { Slideshow, type Slide } from "@/components/slideshow";
 import { PageTransition } from "@/components/page-transition";
 import { ArrowRightIcon, PinIcon, PlaneIcon, StoreIcon, TruckIcon, WhatsAppIcon } from "@/components/icons";
 
 export default async function HomePage() {
-  const [{ locale, t }, categories, products] = await Promise.all([getI18n(), getCategories(), getProducts()]);
+  const [{ locale, t }, categories, products, valentine] = await Promise.all([getI18n(), getCategories(), getProducts(), isValentineSeason()]);
   const h = t.home;
   const withPhoto = products.filter((p) => p.images[0]);
   const featured = products.filter((p) => p.is_featured);
-  // On sale: biggest discount first. New arrivals: the products added lately (newest first),
-  // or simply the newest ones when nothing was added lately.
-  const onSale = products.filter(isOnSale).sort((a, b) => salePercent(b) - salePercent(a));
+  const onSale = saleProducts(products);
   const recent = products.filter((p) => p.is_new);
-  const newArrivals = recent.length ? recent : products;
+  const arrivals = newArrivals(products);
   const bestDeal = onSale[0] ? salePercent(onSale[0]) : 0;
   const bySlug = (slug: string) => categories.find((c) => c.slug === slug);
   const photoIn = (c?: Category) => (c ? withPhoto.find((p) => p.category_id === c.id) : undefined);
@@ -37,6 +37,34 @@ export default async function HomePage() {
     .filter((c) => (counts.get(c.id) ?? 0) >= 3)
     .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
     .slice(0, 2);
+
+  // Three slides each for the sale and the new arrivals, made from the products themselves,
+  // so they never advertise an offer that has ended.
+  const s = h.slides;
+  const photoOf = (p?: Product) => (p?.images[0] ? photoUrl(p.images[0]) : undefined);
+  const salePhotos = onSale.filter((p) => p.images[0]);
+  const arrivalPhotos = arrivals.filter((p) => p.images[0]);
+  const saleSlides: Slide[] = [
+    ...(valentine ? [{ kicker: s.valentine.kicker, title: s.valentine.title, text: s.valentine.text(bestDeal), photo: photoOf(salePhotos[1] ?? salePhotos[0]), className: "bg-[#a80f45] text-white" }] : []),
+    { kicker: s.upTo.kicker, title: s.upTo.title(bestDeal), text: s.upTo.text(onSale.length), photo: photoOf(salePhotos[2] ?? salePhotos[0]), className: "bg-red-700 text-white" },
+    ...onSale.slice(0, 2).map((p, i) => ({
+      kicker: s.deal.kicker(salePercent(p)),
+      title: p.name,
+      text: s.deal.text(formatPrice(p.price), formatPrice(p.old_price)),
+      photo: photoOf(p),
+      className: i ? "bg-[#7a2e00] text-white" : "bg-navy-800 text-white",
+    })),
+  ].slice(0, 3);
+  const newSlides: Slide[] = [
+    { ...s.arrived, photo: photoOf(arrivalPhotos[2] ?? arrivalPhotos[0]), className: "bg-leaf-700 text-white" },
+    ...arrivals.slice(0, 2).map((p, i) => ({
+      kicker: s.justIn.kicker,
+      title: p.name,
+      text: formatPrice(p.price, t.callForPrice),
+      photo: photoOf(p),
+      className: i ? "bg-[#0b5563] text-white" : "bg-navy-700 text-white",
+    })),
+  ];
 
   return (
     <PageTransition>
@@ -129,12 +157,12 @@ export default async function HomePage() {
       {(onSale.length > 0 || products.length > 0) && (
         <div className="pt-6 lg:pt-10">
           {onSale.length > 0 && (
-            <Showcase id="sale" title={h.saleTitle} text={h.saleText} href={`/${locale}/products`} cta={h.seeAll}
+            <Showcase id="sale" slides={saleSlides} title={h.saleTitle} text={h.saleText} href={`/${locale}${SALE_PATH}`} cta={h.seeAll}
               products={onSale} categories={categories} locale={locale} t={t} tint="bg-red-50" />
           )}
           {products.length > 0 && (
-            <Showcase id="new" title={h.newTitle} text={h.newText} href={`/${locale}/products`} cta={h.seeAll}
-              products={newArrivals} categories={categories} locale={locale} t={t} tint="bg-leaf-50" />
+            <Showcase id="new" slides={newSlides} title={h.newTitle} text={h.newText} href={`/${locale}${NEW_PATH}`} cta={h.seeAll}
+              products={arrivals} categories={categories} locale={locale} t={t} tint="bg-leaf-50" />
           )}
         </div>
       )}
@@ -259,9 +287,10 @@ function PromoTile({
   );
 }
 
-/** A section like "Our best sellers": photo panel, heading + text, then 6 products. */
+/** A section like "Our best sellers": slides (if any), photo panel, heading + text, then 6 products. */
 function Showcase({
   id,
+  slides,
   title,
   text,
   href,
@@ -273,6 +302,7 @@ function Showcase({
   tint,
 }: {
   id?: string;
+  slides?: Slide[];
   title: string;
   text: string;
   href: string;
@@ -287,6 +317,7 @@ function Showcase({
   const cover = shown.find((p) => p.images[0]);
   return (
     <section id={id} className="mx-auto max-w-7xl scroll-mt-4 px-4 py-4 lg:py-6">
+      {slides && <Slideshow slides={slides} href={href} cta={t.home.shopNow} label={title} labels={{ slide: t.home.slides.slide, pause: t.home.slides.pause, play: t.home.slides.play }} />}
       <div className="grid bg-white ring-1 ring-line lg:grid-cols-[280px_270px_1fr] xl:grid-cols-[320px_290px_1fr]">
         <div className={`relative hidden min-h-96 lg:block ${tint}`}>
           {cover && <Image src={photoUrl(cover.images[0])} alt="" fill sizes="320px" className="object-contain p-10" />}

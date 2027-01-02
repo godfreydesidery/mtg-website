@@ -6,7 +6,7 @@
 
 import { dictionaries } from "./i18n";
 import { formatPrice, site } from "./site";
-import { hasBank, orderReference, type PaymentSettings, type PublicOrder } from "./shop";
+import { hasBank, hasLipa, orderReference, type PaymentSettings, type PublicOrder } from "./shop";
 import { cell, esc, GREEN, layout, MUTED, NAVY, oneLine, referenceBox, sectionTitle, table, type Email } from "./email-layout";
 
 export type EmailOrder = PublicOrder & { token: string };
@@ -94,21 +94,22 @@ export function orderPlacedMtg(o: EmailOrder, to: string[]): Email {
 export function paymentSubmittedMtg(o: EmailOrder, to: string[]): Email {
   const ref = orderReference(o.id);
   const heading = `Payment to check: ${ref}`;
+  const method = o.payment_method === "lipa" ? "Lipa Number" : "bank";
   return {
     to,
     replyTo: [o.email],
-    subject: `Payment to check: ${ref}, ${tsh(o.total)}, ID ${oneLine(o.payment_reference)}`,
+    subject: `Payment to check: ${ref}, ${tsh(o.total)} by ${method}, ID ${oneLine(o.payment_reference)}`,
     html: layout(
       "en",
       heading,
       `${referenceBox("Transaction ID from the customer", o.payment_reference)}
-<p style="margin:0 0 8px;">${esc(o.name)} says they paid <strong>${tsh(o.total)}</strong> for order <strong>${esc(ref)}</strong>.</p>
-<p style="margin:0;">Check it against your bank statement, then mark the order <strong>Paid</strong> in the admin. The customer gets an email when you do.</p>
+<p style="margin:0 0 8px;">${esc(o.name)} says they paid <strong>${tsh(o.total)}</strong> by ${method} for order <strong>${esc(ref)}</strong>.</p>
+<p style="margin:0;">Check it against your ${method} statement, then mark the order <strong>Paid</strong> in the admin. The customer gets an email when you do.</p>
 ${button(adminUrl(o), "Open in admin")}`,
       `Sent by the ${esc(site.name)} website.`,
       TAGLINE,
     ),
-    text: `${heading}\n\nTransaction ID: ${oneLine(o.payment_reference)}\nAmount: ${tsh(o.total)}\nCustomer: ${oneLine(o.name)}, ${oneLine(o.phone)}\n\nCheck it, then mark the order Paid: ${adminUrl(o)}`,
+    text: `${heading}\n\nTransaction ID: ${oneLine(o.payment_reference)}\nAmount: ${tsh(o.total)} by ${method}\nCustomer: ${oneLine(o.name)}, ${oneLine(o.phone)}\n\nCheck it, then mark the order Paid: ${adminUrl(o)}`,
   };
 }
 
@@ -117,19 +118,34 @@ ${button(adminUrl(o), "Open in admin")}`,
 // ---------------------------------------------------------------------------
 function paymentDetails(o: EmailOrder, s: PaymentSettings) {
   const e = dictionaries[o.locale].shopEmail;
-  const rows = [[e.bank, s.bank_name], [e.accountName, s.bank_account_name], [e.accountNumber, s.bank_account_number], [e.branch, s.bank_branch]].filter(([, v]) => v.trim());
+  const lipa = hasLipa(s)
+    ? { title: e.lipa, rows: [[e.lipa, s.lipa_number], [e.name, s.lipa_name]] }
+    : null;
+  const bank = hasBank(s)
+    ? { title: e.bank, rows: [[e.bank, s.bank_name], [e.accountName, s.bank_account_name], [e.accountNumber, s.bank_account_number], [e.branch, s.bank_branch]] }
+    : null;
+  // The method they chose first; the other one too, if MTG has filled it in.
+  const methods = (o.payment_method === "bank" ? [bank, lipa] : [lipa, bank]).filter((m) => m !== null);
   const ref = orderReference(o.id);
-  if (!hasBank(s)) return { html: `<p style="margin:0;">${esc(e.noDetails)}</p>`, text: e.noDetails };
+  if (!methods.length) return { html: `<p style="margin:0;">${esc(e.noDetails)}</p>`, text: e.noDetails };
 
   const html =
     `<p style="margin:0 0 8px;">${esc(e.amount)}: <strong style="font-size:18px;color:${NAVY};">${tsh(o.total)}</strong></p>` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0;background:#eef3fa;border-radius:8px;"><tr><td style="padding:12px 16px;">` +
-    rows.map(([k, v]) => `<div style="font-size:14px;"><span style="color:${MUTED};">${esc(k)}:</span> <strong>${esc(v)}</strong></div>`).join("") +
-    `</td></tr></table>` +
+    methods
+      .map(
+        (m) =>
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0;background:#eef3fa;border-radius:8px;"><tr><td style="padding:12px 16px;">` +
+          m.rows
+            .filter(([, v]) => v.trim())
+            .map(([k, v]) => `<div style="font-size:14px;"><span style="color:${MUTED};">${esc(k)}:</span> <strong>${esc(v)}</strong></div>`)
+            .join("") +
+          `</td></tr></table>`,
+      )
+      .join("") +
     `<p style="margin:8px 0 0;">${esc(e.useReference(ref))}</p>`;
   const text =
     `${e.amount}: ${tsh(o.total)}\n` +
-    rows.map(([k, v]) => `${k}: ${v}`).join("\n") +
+    methods.map((m) => m.rows.filter(([, v]) => v.trim()).map(([k, v]) => `${k}: ${v}`).join("\n")).join("\n\n") +
     `\n${e.useReference(ref)}`;
   return { html, text };
 }

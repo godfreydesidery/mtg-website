@@ -10,7 +10,7 @@ export default async function AdminSettingsPage() {
   const { supabase, email } = await requireAdmin();
   const { data, error } = await supabase
     .from("payment_settings")
-    .select("bank_name, bank_account_name, bank_account_number, bank_branch")
+    .select("lipa_number, lipa_name, lipa_note, bank_name, bank_account_name, bank_account_number, bank_branch")
     .eq("id", 1)
     .maybeSingle();
 
@@ -19,7 +19,7 @@ export default async function AdminSettingsPage() {
       <div className="mb-5">
         <h1 className="text-2xl font-black text-ink">Payment details</h1>
         <p className="text-sm text-muted">
-          Shown to customers after they place an order, and in their order email. Without an account number, customers are told the details will follow.
+          Shown to customers after they place an order, and in their order email. Fill in at least one way to pay. Leave a section empty to hide it.
         </p>
       </div>
       {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error.message}</p>}

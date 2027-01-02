@@ -81,3 +81,13 @@ export function isOnSale(p: Pick<Product, "price" | "old_price">) {
 export function salePercent(p: Pick<Product, "price" | "old_price">) {
   return isOnSale(p) ? Math.round((1 - p.price! / p.old_price!) * 100) : 0;
 }
+
+/** Products on sale, biggest discount first. */
+export const saleProducts = (products: Product[]) => products.filter(isOnSale).sort((a, b) => salePercent(b) - salePercent(a));
+
+/** Products added lately, newest first. If nothing was added lately: the newest NEWEST_SHOWN. */
+export function newArrivals(products: Product[]) {
+  const recent = products.filter((p) => p.is_new);
+  return recent.length ? recent : products.slice(0, NEWEST_SHOWN);
+}
+const NEWEST_SHOWN = 12;
